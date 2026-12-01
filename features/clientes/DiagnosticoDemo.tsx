@@ -3,12 +3,13 @@ import {useEffect,useRef,useState} from "react";
 import type {ClientListItem} from "./ClientList";
 import {commercialRelations} from "./CommercialLevelUpload";
 import {useAgenda} from "@/features/agenda/application/AgendaContext";
+import {latestRealizedVisit} from "@/features/agenda/domain/historial.data";
 import {Box,Button,Dialog,DialogActions,DialogContent,DialogTitle,Divider,FormControl,Grid2 as Grid,IconButton,InputLabel,MenuItem,Paper,Select,Stack,Tab,Tabs,TextField,Typography,Accordion,AccordionSummary,AccordionDetails,Snackbar} from "@mui/material";
 import {ArrowBack,ArrowForward,Assessment,CalendarMonth,Close,Edit,ExpandMore,History,LocalOffer,Person,Phone,Email,Search,Storefront,TrendingUp,AccountBalance,Visibility,Save} from "@mui/icons-material";
 const panel={p:2,border:"1px solid #dce5ef",borderRadius:2};
 function Datum({label,value}:{label:string,value:string}){return <Box sx={{p:1.5,bgcolor:"#f1f8fe",borderRadius:1,minHeight:70}}><Typography fontSize={12} color="text.secondary">{label}</Typography><Typography fontSize={14} fontWeight={600}>{value}</Typography></Box>}
 export default function DiagnosticoDemo({client,initialDiagnosis=false}:{client:ClientListItem;initialDiagnosis?:boolean}){
-const {role:activeRole,profiles,hideDetail}=useAgenda();
+const {role:activeRole,profiles,scope:agendaScope}=useAgenda();
 const diagnosisFrame=useRef<HTMLIFrameElement>(null);
 const [diagnosisHeight,setDiagnosisHeight]=useState(640);
 const diagnosisRole=({advisor:"Asesor",manager:"Gerente",support:"Administrador",consult:"Consulta"} as const)[activeRole];
@@ -19,12 +20,13 @@ const advisorRelation=relations.find(item=>item.seller==="LUIS GALVÁN");
 const relation=activeRole==="manager"
   ? relations.find(item=>item.relationId===selectedRelation)??relations[0]
   : activeRole==="advisor"?advisorRelation:undefined;
-const activityProfiles=hideDetail?[]:activeRole==="advisor"?[profiles.luis]:Object.values(profiles);
+const activityProfiles=activeRole==="advisor"?[profiles.luis]:Object.values(profiles);
 const latestActivity=activityProfiles
   .flatMap(profile=>profile.events)
   .filter(event=>event.status==="Check-out realizado" && event.title.toLocaleLowerCase("es")===client.name.toLocaleLowerCase("es"))
-  .map(event=>({event,at:event.checkOutEpochMs??Date.parse(event.date ? event.date+"T"+event.time : "")}))
+  .map(event=>({at:event.checkOutEpochMs??Date.parse(event.date ? event.date+"T"+event.time : "")}))
   .filter(({at})=>Number.isFinite(at)&&at<=Date.now())
+  .concat((()=>{const h=latestRealizedVisit(client.id,activeRole,agendaScope);return h?[{at:h.start.getTime()}]:[];})())
   .sort((a,b)=>b.at-a.at)[0];
 const entryParams=new URLSearchParams({
   clientId:client.id,role:diagnosisRole,segment:diagnosisSegment,name:client.name,

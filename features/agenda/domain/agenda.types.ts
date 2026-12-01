@@ -2,7 +2,6 @@ export type EventKind = "planned" | "realized";
 export type ActivityType = "visit" | "promo" | "internal";
 export type Role = "manager" | "advisor" | "consult" | "support";
 export type Scope = "own" | "team" | "global";
-export type DetailVisibility = "full" | "busy";
 export type View = "day" | "week" | "month";
 export type SummaryFilter = "planned" | "done" | "pending" | "late" | null;
 export type RouteStart = "current" | "branch" | "first";

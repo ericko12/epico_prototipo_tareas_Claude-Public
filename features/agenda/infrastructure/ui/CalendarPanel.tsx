@@ -175,7 +175,7 @@ const EventCard = ({ e, compact = false }: { e: AgendaEvent; compact?: boolean }
         x.dataTransfer.setData("application/x-agenda-event", String(e.id));
       }}
       onClick={(x) => { x.stopPropagation(); a.setDetail({ event: e }); }}
-      title={a.hideDetail ? "Disponibilidad reservada" : `${e.time} · ${e.title} · ${e.address} · ${e.status}`}
+      title={`${e.time} · ${e.title} · ${e.address} · ${e.status}`}
       sx={{
         height: "100%",
         overflow: "hidden",
@@ -210,7 +210,7 @@ const EventCard = ({ e, compact = false }: { e: AgendaEvent; compact?: boolean }
       </Stack>
       {!compact && (
         <Typography noWrap sx={{ fontSize: FontSizesEnum.Omega, color: ColorsEpico.ColorBlack60, lineHeight: 1.15 }}>
-          {a.hideDetail ? "Disponibilidad reservada" : `${e.address} · ${e.status}`}
+          {`${e.address} · ${e.status}`}
         </Typography>
       )}
     </Box>

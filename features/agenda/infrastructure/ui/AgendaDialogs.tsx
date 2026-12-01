@@ -109,15 +109,6 @@ export const EventDetailDialog = () => {
   }, [e?.id, e?.status]);
   if (!e) return null;
   const close = () => a.setDetail({ event: null });
-  if (a.hideDetail) {
-    return (
-      <EpicoDialog open title="Ocupado" onClose={close} actions={<Button variant="outlined" onClick={close} sx={closeBtnSx}>Cerrar</Button>}>
-        <EpicoLabel variant="eta">Disponibilidad</EpicoLabel>
-        <Fact label="Horario" value={`${e.time} · ${e.duration} min`} />
-        <Fact label="Detalle" value="No visible con el alcance/perfil simulado." />
-      </EpicoDialog>
-    );
-  }
   const editable = a.canEditEvent(e);
   const canCheckIn = a.canExecuteVisit(e);
   const canCheckOut = a.role === "advisor" && e.status === "Check-in activo";

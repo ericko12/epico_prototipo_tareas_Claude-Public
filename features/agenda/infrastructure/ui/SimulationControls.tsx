@@ -4,7 +4,7 @@ import { ColorsEpico } from "@/features/common/domain/enums/ColorsEpico";
 import { FontSizesEnum } from "@/features/common/domain/enums/FontSizes";
 import { FontWeightEnum } from "@/features/common/domain/enums/FontWeight";
 import { useAgenda } from "@/features/agenda/application/AgendaContext";
-import { DetailVisibility, Role, Scope } from "@/features/agenda/domain/agenda.types";
+import { Role, Scope } from "@/features/agenda/domain/agenda.types";
 import { GapMarker, Hint } from "./shared";
 
 const field = { minWidth: { xs: "100%", sm: 190 }, flex: { xs: "1 1 100%", sm: "0 1 auto" } };
@@ -34,12 +34,6 @@ export const SimulationControls = () => {
           )}
           {a.role === "manager" && (
             <FormControlLabel control={<Checkbox size="small" checked={a.managerCanEdit} onChange={(e) => a.setManagerCanEdit(e.target.checked)} />} label={<Typography fontSize={FontSizesEnum.Delta}>Administrar eventos del equipo</Typography>} sx={{ m: 0, px: 1, border: `1px solid ${ColorsEpico.ColorGrayNeutral}`, borderRadius: "4px", height: 40 }} />
-          )}
-          {a.role !== "advisor" && (
-            <TextField select size="small" label="Detalle de otras agendas" value={a.detailVisibility} onChange={(e) => a.setDetailVisibility(e.target.value as DetailVisibility)} sx={field}>
-              <MenuItem value="full">Detalle completo</MenuItem>
-              <MenuItem value="busy">Solo disponibilidad · “Ocupado”</MenuItem>
-            </TextField>
           )}
           <Button variant="outlined" color="secondary" onClick={a.loadOpenVisitScenario} sx={{ borderRadius: "4px", fontWeight: FontWeightEnum.Medium, height: 40 }}>Cargar visita abierta</Button>
         </Stack>

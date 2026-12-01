@@ -72,10 +72,93 @@
     el('closureNotice').className = error ? 'notice warn closure-notice' : 'notice closure-notice';
     el('closureNotice').focus();
   }
-  function allowedSave(commercial = false) {
+
+  // B-44 / UX-INT-11 (UX-SPEC-F2-004 0.27): sesión vencida al guardar. Diálogo de reautenticación sobre la
+  // misma pantalla; la captura se conserva en memoria y, al entrar el mismo usuario, el guardado se repite.
+  // Demo: usuario «luis.galvan»; contraseña «error» simula credenciales inválidas.
+  const SESSION_USER = 'luis.galvan';
+  const SESSION_MSG = {
+    title: 'Tu sesión venció',
+    body: 'Vuelve a iniciar sesión para guardar. Conservamos lo que capturaste.',
+    badCredentials: 'No pudimos iniciar sesión. Revisa tu usuario y contraseña.',
+    otherUser: 'Debes iniciar sesión con el mismo usuario que estaba capturando.',
+    profile: 'No pudimos volver a entrar con el perfil que estabas usando. Inténtalo de nuevo.',
+    cancelled: 'No se guardaron tus cambios porque tu sesión venció. Conservamos lo que capturaste: inicia sesión y vuelve a guardar.',
+  };
+  let pendingRetry = null;
+  function sessionDialog() {
+    let d = el('sessionDialog');
+    if (d) return d;
+    d = document.createElement('dialog');
+    d.id = 'sessionDialog';
+    d.setAttribute('aria-labelledby', 'sessionDialogTitle');
+    d.innerHTML = `<style>
+      #sessionDialog{border:0;border-radius:8px;padding:0;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:inherit;color:#1A202C}
+      #sessionDialog::backdrop{background:rgba(17,24,39,.45)}
+      #sessionDialog form{padding:20px 22px;display:grid;gap:10px}
+      #sessionDialog h2{margin:0;font-size:18px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+      #sessionDialog p{margin:0;font-size:14px;line-height:1.4}
+      #sessionDialog label{display:grid;gap:4px;font-size:12px;color:#4A5568}
+      #sessionDialog input{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid #A0AEC0;border-radius:4px}
+      #sessionDialog input:focus{outline:2px solid #1B3892;border-color:#1B3892}
+      #sessionDialog .session-error{color:#D32F2F;font-size:13px}
+      #sessionDialog .session-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px}
+      #sessionDialog .session-actions button{min-height:44px;padding:8px 16px;border-radius:4px;font:inherit;font-weight:600;cursor:pointer}
+      #sessionDialog .session-cancel{background:#fff;color:#1A202C;border:1px solid #CBD5E0}
+      #sessionDialog .session-login{background:#1B3892;color:#fff;border:1px solid #1B3892}
+      #sessionDialog .session-hint{font-size:11px;color:#718096;font-style:italic}
+    </style>
+    <form method="dialog" novalidate>
+      <h2 id="sessionDialogTitle">${SESSION_MSG.title}</h2>
+      <p>${SESSION_MSG.body}</p>
+      <label>Usuario<input id="sessionUser" name="username" autocomplete="username" required></label>
+      <label>Contraseña<input id="sessionPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <p id="sessionError" class="session-error" role="alert" hidden></p>
+      <div class="session-actions"><button type="button" class="session-cancel" id="sessionCancel">Cancelar</button><button type="submit" class="session-login" id="sessionLogin">Iniciar sesión</button></div>
+      <p class="session-hint">Demo: usuario ${SESSION_USER}; contraseña «error» simula credenciales inválidas.</p>
+    </form>`;
+    document.body.appendChild(d);
+    const showError = (msg) => { const e = el('sessionError'); e.textContent = msg; e.hidden = false; };
+    const cancel = () => {
+      d.close();
+      announce(SESSION_MSG.cancelled, true);
+      const again = document.createElement('button');
+      again.type = 'button'; again.className = buttonClass + ' alt'; again.textContent = 'Reintentar';
+      again.style.marginLeft = '10px'; again.onclick = () => openSessionDialog(pendingRetry);
+      el('closureNotice').append(again);
+    };
+    el('sessionCancel').onclick = cancel;
+    d.addEventListener('cancel', (ev) => { ev.preventDefault(); cancel(); });
+    d.querySelector('form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const user = el('sessionUser').value.trim().toLowerCase(), pass = el('sessionPassword').value;
+      if (!user || !pass || pass === 'error') { showError(SESSION_MSG.badCredentials); return; }
+      if (user !== SESSION_USER) { el('sessionPassword').value = ''; showError(SESSION_MSG.otherUser); return; }
+      if (el('realAdministrator')?.checked && el('profileRestoreFails')?.checked) { showError(SESSION_MSG.profile); return; }
+      sessionExpired = false;
+      d.close();
+      el('resumeSession').hidden = true;
+      const retry = pendingRetry; pendingRetry = null;
+      if (retry) retry(); else announce('Sesión recuperada. Vuelve a guardar.');
+    });
+    return d;
+  }
+  function openSessionDialog(retry) {
+    if (retry) pendingRetry = retry;
+    const d = sessionDialog();
+    el('sessionError').hidden = true;
+    el('sessionPassword').value = '';
+    // Embebido en Épico, el iframe mide toda la página: se coloca el diálogo junto al botón que guardó.
+    const anchorTop = document.activeElement?.getBoundingClientRect?.().top;
+    d.style.margin = document.documentElement.classList.contains('embedded') && Number.isFinite(anchorTop)
+      ? `${Math.max(16, anchorTop - 260)}px auto auto` : '';
+    if (!d.open) d.showModal();
+    el('sessionUser').focus();
+  }
+  function allowedSave(commercial = false, retry = null) {
     if (!(commercial ? canCommercial() : canEdit())) { announce('Este contexto es de consulta. No se guardaron cambios.', true); return false; }
     if (!navigator.onLine || !networkDemo) { announce('Sin conexión. Los cambios no se guardaron. Conservamos la captura mientras esta pantalla siga abierta. Reintenta al recuperar conexión.', true); return false; }
-    if (sessionExpired) { announce('La sesión venció. Los cambios no se guardaron. Inicia sesión nuevamente para revalidar permisos y conflictos.', true); el('resumeSession').hidden = false; return false; }
+    if (sessionExpired) { openSessionDialog(retry); return false; }
     return true;
   }
   function confirmLeave() {
@@ -221,6 +304,18 @@
       el('summaryResponsible').textContent=params.get('responsible')||'Sin información disponible';
       el('summaryActivity').textContent=params.get('latestActivity')||'Sin información disponible';
     }
+    // B-43 (SPEC-F2-004 0.27): acceso al historial de gestión en Agenda, solo con acceso a Agenda.
+    let historyLink=el('agendaHistoryLink');
+    if(!historyLink&&el('summaryActivity')){
+      historyLink=document.createElement('a');historyLink.id='agendaHistoryLink';historyLink.target='_top';historyLink.textContent='Ver historial en Agenda';
+      historyLink.style.cssText='display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#1B3892;text-decoration:underline;min-height:24px';
+      el('summaryActivity').after(historyLink);
+    }
+    if(historyLink){
+      const back=mobile?'diagnostico-mobile.html'+location.search:'Modulo/clientes/?'+new URLSearchParams({clientId:client(),view:'diagnostico'});
+      historyLink.href='./Agenda/historial/?'+new URLSearchParams({clientId:client(),name:(mobile?activeCustomer.name:params.get('name'))||client(),back});
+      historyLink.hidden=!!el('noAgendaAccess')?.checked;
+    }
 
     const visible=canView();
     const accessKey=context()+':'+role()+':'+el('scopeScenario').value;
@@ -245,7 +340,7 @@
     editing=true; if(mobile) draft=clone(profileData()); redraw();
   }
   function saveProfile() {
-    if (!allowedSave()) return;
+    if (!allowedSave(false, saveProfile)) return;
     const key=profileContext(), submitted=collectProfile(), data=mergeFields(profileData(),profileStart,submitted), error=validateProfile(data);
     if(error){announce(error,true);return;}
     const before=clone(profileData());
@@ -292,7 +387,7 @@
     renderAudit();
   }
   function saveCommercial() {
-    if(!allowedSave(true))return;
+    if(!allowedSave(true,saveCommercial))return;
     if(segment()==='empresas'&&directionView&&editing){
       saveProfile();
       if(editing)return;
@@ -330,7 +425,9 @@
     <label>Contactos decisores (demo)<select id="decisorScenario" disabled><option value="none">Sin contactos decisores</option><option value="multiple">Dos contactos decisores ficticios</option></select></label>
     <label>Estado del cliente <select id="clientScenario"><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
     <label><input type="checkbox" id="networkDemo" checked> Conexión disponible</label>
-    <button id="expireSession" class="${buttonClass} alt">Simular sesión vencida</button><button id="resumeSession" class="${buttonClass} alt" hidden>Iniciar sesión de nuevo (demo)</button>
+    <label><input type="checkbox" id="noAgendaAccess"> Usuario sin acceso a Agenda (demo)</label>
+    <label><input type="checkbox" id="profileRestoreFails"> Falla al restablecer «Otro perfil» (demo)</label>
+    <button id="expireSession" class="${buttonClass} alt">Simular sesión vencida</button><button id="resumeSession" class="${buttonClass} alt" hidden>Reintentar</button>
     <button id="profileConflict" class="${buttonClass} alt">Simular cambio de otro usuario en Perfil</button><button id="commercialConflict" class="${buttonClass} alt">Simular cambio en Información adicional</button>
     <label id="partialDemo"><input id="failCommercial" type="checkbox"> Simular falla del servicio comercial</label></div></details>
     <p id="clientState" role="status"></p>
@@ -486,8 +583,9 @@
   el('directionBack').onclick=()=>{if(confirmLeave())showDirection(false);};
   el('openDirection').onclick=()=>{if(isCompany()&&confirmLeave())showDirection(true);};
   el('networkDemo').onchange=event=>{networkDemo=event.target.checked;announce(networkDemo?'Conexión disponible. Puedes reintentar el guardado.':'Sin conexión. La captura se conserva en esta pantalla, sin guardar.');};
-  el('expireSession').onclick=()=>{sessionExpired=true;el('resumeSession').hidden=false;announce('Sesión vencida (simulación). La captura permanece temporalmente en memoria; vuelve a iniciar sesión.',true);};
-  el('resumeSession').onclick=()=>{sessionExpired=false;el('resumeSession').hidden=true;announce(canEdit()?'Sesión recuperada. Permisos revalidados; al guardar se revisarán los conflictos.':'Sesión recuperada. Este contexto es de consulta y no permite guardar.');};
+  el('expireSession').onclick=()=>{sessionExpired=true;el('resumeSession').hidden=true;announce('Sesión vencida (simulación). Al guardar se pedirá iniciar sesión de nuevo sobre esta pantalla.');};
+  el('resumeSession').onclick=()=>openSessionDialog(pendingRetry);
+  el('noAgendaAccess').onchange=()=>redraw();
   el('clientScenario').onchange=event=>{
     const value=event.target.value;if(!confirmLeave()){event.target.value=scenario;return;}scenario=value;
     el('clientState').textContent=value==='inactive'?'Cliente inactivo · solo consulta. No equivale al Estatus comercial Perdido.':'';
