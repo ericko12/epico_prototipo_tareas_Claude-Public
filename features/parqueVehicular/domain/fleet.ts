@@ -24,7 +24,8 @@ const KAM_ACCOUNTS = ['529'];
 
 /** La cartera es por Cliente (relación cliente-vendedor): en Epico la Dirección no tiene vendedor (clar. 49). */
 export type Customer = { id: string; name: string; rfc: string; segment: string; sellers: string[] };
-export type Address = { id: string; customerId: string; label: string; street: string; shipping: string; qr: boolean };
+/** `fiscal`: la Dirección fiscal del Cliente; en Epico no tiene «Editar» (revisión de Test, 1-dic-2026). */
+export type Address = { id: string; customerId: string; label: string; street: string; shipping: string; qr: boolean; fiscal?: boolean };
 
 export const OTRO_FIELDS = ['brand', 'model', 'body', 'bodyModel', 'motor'] as const;
 export type OtroField = typeof OTRO_FIELDS[number];
@@ -57,7 +58,7 @@ export const CUSTOMERS: Customer[] = [
   { id: '529', name: 'TRANSPORTES DEMO OCCIDENTE', rfc: 'TDO200101XXX', segment: 'Empresas', sellers: [SELLER_ID, '53'] },
 ];
 export const ADDRESSES: Address[] = [
-  { id: '529-BASE', customerId: '529', label: 'BASE OPERATIVA', street: 'Base operativa · Av. Demo Logística 529 · Tonalá, Jal. · DUMMY', shipping: 'Transporte Interno', qr: true },
+  { id: '529-BASE', customerId: '529', label: 'DIRECCIÓN FISCAL', fiscal: true, street: 'Base operativa · Av. Demo Logística 529 · Tonalá, Jal. · DUMMY', shipping: 'Transporte Interno', qr: true },
   { id: '529-D1', customerId: '529', label: 'DIRECCIÓN 1', street: 'Av. Demo Transporte 2455 · Guadalajara, Jal. · DUMMY', shipping: 'Flecha Amarilla', qr: false },
   { id: '529-MTY', customerId: '529', label: 'BASE MONTERREY', street: 'Av. Demo Norte 120 · Monterrey, N.L. · DUMMY', shipping: 'Transporte Interno', qr: true },
 ];
