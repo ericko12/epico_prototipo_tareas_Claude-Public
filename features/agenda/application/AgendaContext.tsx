@@ -5,7 +5,7 @@
 // para que la versión sintética no dependa del store real.
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
-  AgendaEvent, Client, DetailVisibility, OwnerId, OwnerProfile, Role, Scope, SummaryFilter, View,
+  AgendaEvent, Client, OwnerId, OwnerProfile, Role, Scope, SummaryFilter, View,
 } from "@/features/agenda/domain/agenda.types";
 import { endMin, hhmm, initialProfiles, mins, nowMx, ROLE_EXPLANATION } from "@/features/agenda/domain/agenda.data";
 
@@ -23,7 +23,6 @@ function useAgendaState() {
   const [role, setRoleRaw] = useState<Role>("manager");
   const [scope, setScopeRaw] = useState<Scope>("team");
   const [managerCanEdit, setManagerCanEdit] = useState(true);
-  const [detailVisibility, setDetailVisibility] = useState<DetailVisibility>("full");
   const [view, setView] = useState<View>("day");
   const [selectedGridSlot, setSelectedGridSlot] = useState<{ date: string; time?: string } | null>(null);
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -50,8 +49,8 @@ function useAgendaState() {
 
   // ---------- permisos ----------
   const canEdit = role === "advisor" || role === "support" || (role === "manager" && managerCanEdit);
-  const hideDetail = detailVisibility === "busy" && role !== "advisor";
-  const eventLabel = useCallback((e: AgendaEvent) => (hideDetail ? "Ocupado" : e.title), [hideDetail]);
+  // B-45 (SPEC-F2-004 0.27): el nivel OCUPADO se retiró; los eventos visibles siempre muestran detalle.
+  const eventLabel = useCallback((e: AgendaEvent) => e.title, []);
   const actorName = () => role === "advisor" ? profile.label : role === "manager" ? "Gestor de equipo DUMMY" : role === "support" ? "Administrador de Agenda DUMMY" : "Consulta ampliada DUMMY";
   const roleExplanation = role === "advisor" ? ROLE_EXPLANATION.advisor : role === "manager" ? (managerCanEdit ? ROLE_EXPLANATION.managerEdit : ROLE_EXPLANATION.managerRead) : role === "consult" ? ROLE_EXPLANATION.consult : ROLE_EXPLANATION.support;
 
@@ -302,9 +301,9 @@ function useAgendaState() {
   };
 
   return {
-    profiles, owner, setOwner, profile, events, clients, role, setRole, scope, setScope, managerCanEdit, setManagerCanEdit, detailVisibility, setDetailVisibility,
+    profiles, owner, setOwner, profile, events, clients, role, setRole, scope, setScope, managerCanEdit, setManagerCanEdit,
     view, setView, selectedDate, setSelectedDate, selectedGridSlot, setSelectedGridSlot, summaryFilter, setSummaryFilter, matches, summary, portfolioScope, setPortfolioScope, search, setSearch,
-    canEdit, hideDetail, eventLabel, roleExplanation, visiblePortfolio, resolveNewVisitDrop,
+    canEdit, eventLabel, roleExplanation, visiblePortfolio, resolveNewVisitDrop,
     form, openForm, setFormCreationMode, openEdit, closeForm, saveEvent, detail, setDetail,
     cancelTarget, setCancelTarget, cancelEvent, canEditEvent, rescheduleEvent, canExecuteVisit, startCheckIn, completeCheckOut,
     scenarioMsg, loadOpenVisitScenario, openVisits, regularize, closeResult, simulateDayClose, snack, setSnack, showGaps, setShowGaps,
