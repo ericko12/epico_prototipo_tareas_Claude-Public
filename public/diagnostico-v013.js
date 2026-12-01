@@ -295,22 +295,18 @@
     el(mobile?'directionBox':'directionArea').classList.toggle('hidden',!isCompany());
     el('businessProfileHeading').hidden=!profileAvailable();
     el(mobile?'counter':'count').hidden=!profileAvailable();
+    const latestActivity=(!mobile||params.get('clientId')===client())?params.get('latestActivity'):'';
+    el('summaryActivity').textContent=latestActivity||'Sin información disponible';
+    el('summaryActivityType').hidden=!latestActivity;
     if(mobile){
       el('diagnosisClientName').textContent='ID '+client()+' · '+activeCustomer.name+' · '+(segmentLabels[masterSegment()]||'Sin segmento confirmado');
       el('summaryResponsible').textContent=(params.get('clientId')===client()?params.get('responsible'):'')||activeCustomer.seller||'Sin información disponible';
-      el('summaryActivity').textContent=(params.get('clientId')===client()?params.get('latestActivity'):'')||'Sin información disponible';
     }else{
       el('diagnosisAccount').textContent='Cuenta · '+(params.get('name')||client())+' · '+(segmentLabels[masterSegment()]||'Sin segmento confirmado');
       el('summaryResponsible').textContent=params.get('responsible')||'Sin información disponible';
-      el('summaryActivity').textContent=params.get('latestActivity')||'Sin información disponible';
     }
     // B-43 (SPEC-F2-004 0.27): acceso al historial de gestión en Agenda, solo con acceso a Agenda.
-    let historyLink=el('agendaHistoryLink');
-    if(!historyLink&&el('summaryActivity')){
-      historyLink=document.createElement('a');historyLink.id='agendaHistoryLink';historyLink.target='_top';historyLink.textContent='Ver historial en Agenda';
-      historyLink.style.cssText='display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#1B3892;text-decoration:underline;min-height:24px';
-      el('summaryActivity').after(historyLink);
-    }
+    const historyLink=el('agendaHistoryLink');
     if(historyLink){
       const back=mobile?'diagnostico-mobile.html'+location.search:'Modulo/clientes/?'+new URLSearchParams({clientId:client(),view:'diagnostico'});
       historyLink.href='./Agenda/historial/?'+new URLSearchParams({clientId:client(),name:(mobile?activeCustomer.name:params.get('name'))||client(),back});
