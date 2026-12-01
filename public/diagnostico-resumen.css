@@ -1,0 +1,19 @@
+.agenda-activity-type:not([hidden]) {
+  display: block;
+  margin-top: 4px;
+  color: #52617b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.agenda-history-link:not([hidden]) {
+  display: table;
+  margin-top: 8px;
+  padding: 4px 0;
+  color: #1b3892;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
