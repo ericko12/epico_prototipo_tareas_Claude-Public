@@ -164,21 +164,27 @@
       + '<div class="field"><strong>Último levantamiento</strong><span class="field-read">' + esc(new Date(row.lastSurvey).toLocaleDateString('es-MX')) + '</span></div>'
       + '<div class="field"><strong>Creado por</strong><span class="field-read">' + esc(row.createdBy) + '</span></div>'
       + (row.justification ? '<div class="notice">Justificación de coincidencia: ' + esc(row.justification) + '</div>' : '')
-      + (row.editReason ? '<div class="sub">Última modificación: ' + esc(row.editReason) + '</div>' : '')
+      + (row.editReason ? '<div class="sub">Modificado el ' + esc(new Date(row.updatedAt).toLocaleDateString('es-MX')) + (row.editedBy ? ' por ' + esc(row.editedBy) : '') + ' · Motivo: ' + esc(row.editReason) + '</div>' : '')
+      + ((row.edits || []).length > 1 ? '<div class="sub">' + row.edits.length + ' ediciones guardadas para el historial (cambio de mantenimiento).</div>' : '')
       + '</div>' + (mayEdit() ? '<button class="btn full" data-edit>Modificar</button>' : ''));
     stage.querySelector('[data-edit]')?.addEventListener('click', () => renderForm(row));
   }
 
   /** Captura (alta a la sesión), corrección de un grupo de la sesión o «Modificar» de un grupo guardado. */
-  function renderForm(original, draft) {
+  /** `back`: true cuando se abrió con «Editar el existente» desde la revisión (clar. 88). */
+  function renderForm(original, draft, back) {
     if (!catalog) { notify('Cargando el catálogo, intenta de nuevo.'); return; }
     const editing = !!original;
     let v = { ...blank, ...(original || draft || {}) };
     const others = () => addressGroups().filter(g => g.id !== original?.id && coincide(v, g));
+    /** Se pide justificación solo si cambia algo distinto de las unidades y sigue coincidiendo (clar. 87). */
+    const configChanged = () => Object.keys(blank).some(k => k !== 'units' && (original?.[k] ?? '') !== (v[k] ?? ''));
+    const needsJust = () => others().length > 0 && configChanged();
+    const leave = () => back ? renderReview() : renderDetail(original);
     show(editing ? 'Modificar grupo ' + original.id : draft ? 'Corregir grupo de la sesión' : 'Registrar parque vehicular',
-      editing ? 'Volver al grupo' : 'Volver al parque vehicular', () => editing ? renderDetail(original) : cancel(),
+      editing ? (back ? 'Volver a la revisión' : 'Volver al grupo') : 'Volver al parque vehicular', () => editing ? leave() : cancel(),
       (editing ? '' : sessionHtml()) + '<form class="group card" novalidate><div data-fields class="group"></div>'
-      + (editing ? '<div class="field"><label for="fleet-reason">Motivo del cambio *</label><input id="fleet-reason"><small data-err="reason" class="hidden"></small></div>'
+      + (editing ? '<div class="field"><label for="fleet-reason">Motivo del cambio *</label><input id="fleet-reason" maxlength="300"><small data-err="reason" class="hidden"></small></div>'
         + '<div class="field hidden" data-justify><div class="notice">' + COINCIDENCE + '</div><label for="fleet-just">Justificación *</label><input id="fleet-just" maxlength="' + JUSTIFICATION_MAX + '"></div>' : '')
       + '<div class="notice hidden" role="alert" data-error></div>'
       + (editing ? '<button class="btn full" type="submit">Guardar cambios</button>'
@@ -228,7 +234,7 @@
       });
       host.querySelectorAll('[data-t]').forEach(el => { el.oninput = () => { v[el.dataset.t + 'Text'] = el.value; }; });
       host.querySelectorAll('[data-n]').forEach(el => { el.oninput = () => { v[el.dataset.n] = el.value.trim(); }; });
-      if (editing) form.querySelector('[data-justify]').classList.toggle('hidden', !others().length);
+      if (editing) form.querySelector('[data-justify]').classList.toggle('hidden', !needsJust());
     }
     function change(f, value) {
       const loses = (f === 'type' && (v.brand || v.body)) || (f === 'brand' && v.model && v.model !== OTRO) || (f === 'body' && v.bodyModel && v.bodyModel !== OTRO);
@@ -263,7 +269,7 @@
       drafts = []; renderList();
     }
     draw();
-    form.querySelector('[data-cancel]').onclick = () => editing ? renderDetail(original) : cancel();
+    form.querySelector('[data-cancel]').onclick = () => editing ? leave() : cancel();
     form.querySelector('[data-another]')?.addEventListener('click', () => { if (addToSession()) { notify('Grupo agregado a la sesión.'); renderForm(); } });
     form.onsubmit = event => {
       event.preventDefault();
@@ -272,14 +278,16 @@
       const reason = form.querySelector('#fleet-reason').value.trim();
       const just = form.querySelector('#fleet-just').value.trim();
       const err = form.querySelector('[data-error]');
-      if (!reason || (others().length && !just)) { err.textContent = !reason ? 'Escribe el motivo del cambio.' : 'Escribe la justificación de la coincidencia.'; err.classList.remove('hidden'); return; }
+      if (!reason || (needsJust() && !just)) { err.textContent = !reason ? 'Escribe el motivo del cambio.' : 'Escribe la justificación de la coincidencia.'; err.classList.remove('hidden'); return; }
       const now = new Date().toISOString();
       const changed = Object.keys(blank).some(k => original[k] !== v[k]);
-      const updated = { ...original, ...Object.fromEntries(Object.keys(blank).map(k => [k, v[k]])), editReason: reason, updatedAt: now,
-        lastSurvey: role() === 'Asesor' && changed ? now : original.lastSurvey, justification: others().length ? just : original.justification };
+      const by = role() + ' (demo)';
+      const updated = { ...original, ...Object.fromEntries(Object.keys(blank).map(k => [k, v[k]])), editReason: reason, editedBy: by, updatedAt: now,
+        edits: [...(original.edits || []), { at: now, by, reason, before: Object.fromEntries(Object.keys(blank).map(k => [k, original[k]])) }],
+        lastSurvey: role() === 'Asesor' && changed ? now : original.lastSurvey, justification: !others().length ? '' : needsJust() ? just : original.justification };
       groups = groups.map(g => g.id === original.id ? updated : g);
       notify(persist() ? 'Grupo actualizado.' : 'Grupo actualizado durante esta sesión.');
-      renderDetail(updated);
+      if (back) renderReview(); else renderDetail(updated);
     };
   }
 
@@ -294,13 +302,15 @@
       (items.length ? items.map(({ d, related, pending }) => '<article class="card group"><strong>' + valueHtml(d, 'brand') + ' / ' + valueHtml(d, 'model') + '</strong>'
         + '<div class="sub">' + esc(d.type) + ' · ' + esc(years(d)) + ' · ' + esc(d.units) + ' u.</div>'
         + (related.length ? '<div class="notice">' + (pending ? COINCIDENCE + ' Coincide con ' + esc(related[0].id ? 'el grupo ' + related[0].id : 'otro grupo de la sesión') + '.' : 'Justificación: ' + esc(d.justification)) + '</div>'
-          + '<button class="btn alt full" data-justify="' + d.tempId + '">' + (d.justification ? 'Cambiar justificación' : 'Justificar') + '</button>' : '')
+          + '<button class="btn alt full" data-justify="' + d.tempId + '">' + (d.justification ? 'Cambiar justificación' : 'Justificar') + '</button>'
+          + (related[0].id && mayEdit() ? '<button class="btn alt full" data-existing="' + esc(related[0].id) + '">Editar el existente</button>' : '') : '')
         + '<button class="btn alt full" data-fix="' + d.tempId + '">Editar</button><button class="btn text full" data-remove="' + d.tempId + '">Quitar de la sesión</button></article>').join('')
         : '<div class="notice">No hay grupos en la sesión.</div>')
       + (unresolved ? '<div class="notice">Resuelve ' + unresolved + ' coincidencia(s) para habilitar «Guardar».</div>' : '')
       + '<button class="btn full" data-save' + (!items.length || unresolved ? ' disabled' : '') + '>Guardar ' + items.length + ' grupo(s)</button>'
       + '<button class="btn alt full" data-more>Agregar otro</button>');
     stage.querySelectorAll('[data-remove]').forEach(b => { b.onclick = () => { drafts = drafts.filter(d => d.tempId !== b.dataset.remove); renderReview(); }; });
+    stage.querySelectorAll('[data-existing]').forEach(b => { b.onclick = () => renderForm(groups.find(g => g.id === b.dataset.existing), undefined, true); });
     stage.querySelectorAll('[data-fix]').forEach(b => { b.onclick = () => renderForm(undefined, drafts.find(d => d.tempId === b.dataset.fix)); });
     stage.querySelectorAll('[data-justify]').forEach(b => { b.onclick = () => {
       const d = drafts.find(x => x.tempId === b.dataset.justify);

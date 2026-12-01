@@ -123,6 +123,20 @@ assert.equal(g.lastSurvey, f.INITIAL_FLEETS.find(x => x.id === '00125').lastSurv
 const g0 = f.INITIAL_FLEETS[1];
 assert.notEqual(f.editGroup(g0, { ...g0, units: '8' }, 'vendió 2', 'asesor', today).lastSurvey, g0.lastSurvey);
 assert.equal(f.editGroup(g0, { ...g0, units: '8' }, 'corrección', 'admin', today).lastSurvey, g0.lastSurvey);
+// Rastro de cada edición y autor de la última (clar. 83 y 84)
+const e1 = f.editGroup(g0, { ...g0, units: '14' }, 'conteo corregido', 'asesor', today, { by: 'Pedro Ramírez' });
+const e2 = f.editGroup(e1, { ...e1, units: '12' }, 'dato duplicado', 'admin', today, { by: 'Carla' });
+assert.equal(e2.edits.length, 2, 'Se guardan las dos ediciones');
+assert.equal(e2.edits[0].before.units, '10'); assert.equal(e2.edits[1].before.units, '14');
+assert.equal(e2.editedBy, 'Carla'); assert.equal(e2.editReason, 'dato duplicado');
+// Justificación al editar un grupo que ya coincidía (clar. 87)
+const twin = { ...g0, id: '00199', justification: 'son unidades nuevas de 2023' };
+assert.equal(f.needsEditJustification(twin, { ...twin, units: '3' }, [g0]), false, 'Solo unidades: no pide justificación');
+assert.equal(f.editGroup(twin, { ...twin, units: '3' }, 'conteo', 'asesor', today, { others: [g0] }).justification, 'son unidades nuevas de 2023');
+assert.equal(f.needsEditJustification(twin, { ...twin, from: '2020' }, [g0]), true, 'Cambian los años y sigue coincidiendo');
+assert.equal(f.editGroup(twin, { ...twin, from: '2020' }, 'años', 'asesor', today, { others: [g0], justification: 'otra flota' }).justification, 'otra flota');
+assert.equal(f.editGroup(twin, { ...twin, model: 'FH460' }, 'modelo', 'asesor', today, { others: [] }).justification, '', 'Deja de coincidir: se quita');
+assert.equal(f.REASON_MAX, 300);
 
 assert.equal(f.validStoredFleets(f.INITIAL_FLEETS), true);
 assert.equal(f.validStoredFleets([{ id: 'incompleto' }]), false);

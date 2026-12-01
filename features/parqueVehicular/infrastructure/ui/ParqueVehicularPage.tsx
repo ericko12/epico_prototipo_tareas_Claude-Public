@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Snackbar, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Add, ArrowBack, CheckCircle, EditOutlined, ErrorOutline, InfoOutlined, LocalShippingOutlined, VisibilityOutlined } from '@mui/icons-material';
 import { useSetBreadcrumb } from '@/features/layoutMain/infrastructure/ui/BreadcrumbContext';
-import { ADDRESSES, CUSTOMERS, EMPTY_FORM, FIELD_LABEL, JUSTIFICATION_MAX, ROLES, SESSION_FULL, SESSION_MAX, yearsLabel, canAccessAddress, canEdit, canRegister, coincide, editGroup, formOf, hasBody, isOtro, needsResolution, reviewConflicts, saveDrafts, shown, sortGroups, userOf, validateFleet } from '../../domain/fleet';
+import { ADDRESSES, CUSTOMERS, EMPTY_FORM, FIELD_LABEL, JUSTIFICATION_MAX, REASON_MAX, ROLES, SESSION_FULL, SESSION_MAX, yearsLabel, canAccessAddress, canEdit, canRegister, coincide, editGroup, formOf, needsEditJustification, hasBody, isOtro, needsResolution, reviewConflicts, saveDrafts, shown, sortGroups, userOf, validateFleet } from '../../domain/fleet';
 import type { Draft, Errors, Fleet, FleetForm, OtroField, Role, SaveResult } from '../../domain/fleet';
 import FleetFields from './FleetFields';
 import { fmtDate, fmtDateTime, useFleetStore } from './fleetStore';
@@ -34,6 +34,8 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
   const [reason, setReason] = useState('');
   const [editJustification, setEditJustification] = useState('');
   const [reasonError, setReasonError] = useState('');
+  /** A dónde vuelve la edición: al detalle, o a «Revisar y guardar» si se abrió con «Editar el existente» (clar. 88). */
+  const [editReturn, setEditReturn] = useState<'detail' | 'review'>('detail');
   const [justifyFor, setJustifyFor] = useState('');
   const [justifyText, setJustifyText] = useState('');
   const [peek, setPeek] = useState<Fleet | Draft | null>(null);
@@ -88,21 +90,22 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
     setDrafts(r.filter(x => !x.ok).map(x => x.draft));
     setScreen('result');
   }
-  function openEdit(g: Fleet) { setSelectedId(g.id); setForm(formOf(g)); setReason(''); setEditJustification(''); setReasonError(''); setErrors({}); setScreen('edit'); }
+  function openEdit(g: Fleet, back: 'detail' | 'review' = 'detail') { setSelectedId(g.id); setForm(formOf(g)); setReason(''); setEditJustification(''); setReasonError(''); setErrors({}); setEditReturn(back); setScreen('edit'); }
   function saveEdit() {
     const e = validateFleet(form); setErrors(e);
     const others = addressGroups.filter(g => g.id !== selected!.id && coincide(form, g));
     const missingReason = !reason.trim(); setReasonError(missingReason ? 'Escribe el motivo del cambio.' : '');
     if (Object.keys(e).length) { focusError(); return; }
-    if (missingReason || (others.length && !editJustification.trim())) return;
-    setGroups(groups.map(g => g.id === selected!.id ? { ...editGroup(g, form, reason, role), justification: others.length ? editJustification.trim() : g.justification } : g));
-    setNotice('Grupo actualizado.'); setScreen('detail');
+    if (missingReason || (needsEditJustification(selected!, form, others) && !editJustification.trim())) return;
+    setGroups(groups.map(g => g.id === selected!.id ? editGroup(g, form, reason, role, new Date(), { others, justification: editJustification }) : g));
+    setNotice(editReturn === 'review' ? 'Grupo actualizado. Revisamos de nuevo las coincidencias de la sesión.' : 'Grupo actualizado.');
+    setScreen(editReturn);
   }
   const cancelSession = () => { if (drafts.length || JSON.stringify(form) !== JSON.stringify(EMPTY_FORM)) setConfirmCancel(true); else setScreen('list'); };
 
   const context = <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: '#fafcff', borderColor: '#dce4ef' }}><Stack direction="row" spacing={1.5} alignItems="flex-start"><LocalShippingOutlined color="primary" /><Box sx={{ minWidth: 0 }}><Typography fontWeight={700}>{address.label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{address.street}</Typography><Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{customer.name} · Cuenta {customer.id}</Typography></Box></Stack></Paper>;
   const title = ({ list: 'Parque vehicular', capture: editingDraft ? 'Corregir grupo de la sesión' : 'Registrar parque vehicular', review: 'Revisar y guardar', result: 'Resultado del guardado', detail: `Grupo ${selectedId}`, edit: `Modificar grupo ${selectedId}` } as Record<Screen, string>)[screen];
-  const back = () => ({ list: onBack, capture: cancelSession, review: () => setScreen('capture'), result: () => setScreen('list'), detail: () => setScreen('list'), edit: () => setScreen('detail') } as Record<Screen, () => void>)[screen]();
+  const back = () => ({ list: onBack, capture: cancelSession, review: () => setScreen('capture'), result: () => setScreen('list'), detail: () => setScreen('list'), edit: () => setScreen(editReturn) } as Record<Screen, () => void>)[screen]();
   const sessionList = drafts.length > 0 && <Paper variant="outlined" sx={{ p: 2, mb: 3, borderStyle: 'dashed' }}>
     <Typography fontWeight={700} sx={{ mb: 1 }}>Sesión de captura · {drafts.length} grupo(s) sin guardar</Typography>
     <Stack spacing={.75}>{drafts.map(d => <Stack key={d.tempId} direction="row" spacing={1} alignItems="center" flexWrap="wrap"><Chip size="small" label="Sin guardar" /><Typography variant="body2">{d.type} · {summary(d)} · {years(d)} · {d.units} u.</Typography></Stack>)}</Stack>
@@ -115,7 +118,7 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
     </Stack>
     {!storageAvailable && <Alert severity="info" sx={{ mb: 2 }}>Los cambios se conservarán mientras esta pantalla siga abierta. El navegador no permite guardarlos para otra sesión.</Alert>}
     {restored && <Alert severity="info" sx={{ mb: 2 }}>Se cargaron los ejemplos nuevos porque los datos guardados eran de una versión anterior del prototipo.</Alert>}
-    <Button startIcon={<ArrowBack />} onClick={back} sx={{ mb: 1 }}>{screen === 'list' ? 'Volver a Direcciones' : screen === 'review' ? 'Volver a la captura' : screen === 'edit' ? 'Volver al grupo' : 'Volver al parque vehicular'}</Button>
+    <Button startIcon={<ArrowBack />} onClick={back} sx={{ mb: 1 }}>{screen === 'list' ? 'Volver a Direcciones' : screen === 'review' ? 'Volver a la captura' : screen === 'edit' ? (editReturn === 'review' ? 'Volver a la revisión' : 'Volver al grupo') : 'Volver al parque vehicular'}</Button>
     <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2} sx={{ mb: 3 }}>
       <Typography component="h1" variant="h5" fontWeight={700} tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{title}</Typography>
       {screen === 'list' && mayRegister && <Button variant="contained" startIcon={<Add />} onClick={startCapture}>Registrar parque vehicular</Button>}
@@ -155,6 +158,7 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
             {related.length > 0 && <Alert severity={pending ? 'warning' : 'success'} sx={{ mt: 1.5 }} action={<Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <Button color="inherit" size="small" onClick={() => setPeek(related[0])}>Ver {('id' in related[0]) ? `grupo ${related[0].id}` : 'el de la sesión'}</Button>
               <Button color="inherit" size="small" onClick={() => { setJustifyFor(d.tempId); setJustifyText(d.justification); }}>{d.justification ? 'Cambiar justificación' : 'Justificar'}</Button>
+              {c.saved.length > 0 && mayEdit && <Button color="inherit" size="small" onClick={() => openEdit(c.saved[0], 'review')}>Editar el existente</Button>}
               <Button color="inherit" size="small" onClick={() => setDrafts(ds => ds.filter(x => x.tempId !== d.tempId))}>Quitar de la sesión</Button>
             </Stack>}>{pending ? COINCIDENCE : <>Justificación: {d.justification}</>}</Alert>}
           </Paper>; })}</Stack>}
@@ -177,7 +181,7 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
         {([['Folio', selected.id], ['Razón social', customer.name], ['Dirección', address.label], ['Tipo', selected.type]] as const).map(([l, v]) => <Box key={l}><Typography variant="body2" color="text.secondary">{l}</Typography><Typography fontWeight={600}>{v}</Typography></Box>)}
         {(['brand', 'model', ...(hasBody(selected.type) ? ['body', 'bodyModel'] : []), 'motor'] as OtroField[]).map(f => <Box key={f}><Typography variant="body2" color="text.secondary">{FIELD_LABEL[f]}</Typography><Typography fontWeight={600}>{shown(selected, f) ? <Val g={selected} f={f} /> : 'Sin registrar'}</Typography></Box>)}
         {([['Años', years(selected)], ['Unidades', selected.units], ['Último levantamiento', fmtDate(selected.lastSurvey)], ['Creado por', `${selected.createdBy} · ${fmtDateTime(selected.createdAt)}`]] as const).map(([l, v]) => <Box key={l}><Typography variant="body2" color="text.secondary">{l}</Typography><Typography fontWeight={600}>{v}</Typography></Box>)}
-        {selected.editReason && <Box><Typography variant="body2" color="text.secondary">Última modificación</Typography><Typography fontWeight={600}>{fmtDateTime(selected.updatedAt)} · {selected.editReason}</Typography></Box>}
+        {selected.editReason && <Box sx={{ gridColumn: { sm: '1 / -1' } }}><Typography variant="body2" color="text.secondary">Última modificación</Typography><Typography fontWeight={600}>Modificado el {fmtDate(selected.updatedAt)}{selected.editedBy ? ` por ${selected.editedBy}` : ''} · Motivo: {selected.editReason}</Typography>{(selected.edits?.length || 0) > 1 && <Typography variant="body2" color="text.secondary">{selected.edits!.length} ediciones guardadas con autor, fecha, valores anteriores y motivo; se verán en el historial (cambio de mantenimiento).</Typography>}</Box>}
       </Box>
       {selected.justification && <Alert severity="info" sx={{ mt: 3 }}>Justificación de coincidencia: {selected.justification}</Alert>}
       {selected.originals.map((o, i) => <Alert key={i} severity="info" variant="outlined" sx={{ mt: 1.5 }}>{FIELD_LABEL[o.field]} · Valor original: {o.value} · reasignado por {o.by} el {fmtDate(o.at)}</Alert>)}
@@ -186,10 +190,13 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
     {screen === 'edit' && selected && <Box component="form" noValidate onSubmit={e => { e.preventDefault(); saveEdit(); }}>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
         <FleetFields form={form} errors={errors} onChange={setForm} />
-        {(() => { const others = addressGroups.filter(g => g.id !== selected.id && coincide(form, g)); return others.length > 0 && <Alert severity="warning" sx={{ mt: 2 }}>{COINCIDENCE} Coincide con el grupo {others.map(g => g.id).join(', ')}.<TextField fullWidth size="small" label="Justificación" required value={editJustification} onChange={e => setEditJustification(e.target.value)} inputProps={{ maxLength: JUSTIFICATION_MAX }} helperText={`${editJustification.length}/${JUSTIFICATION_MAX}`} sx={{ mt: 1.5, bgcolor: 'background.paper' }} /></Alert>; })()}
-        <TextField fullWidth size="small" label="Motivo del cambio" required value={reason} onChange={e => setReason(e.target.value)} error={!!reasonError} helperText={reasonError || 'Obligatorio en toda modificación.'} sx={{ mt: 3 }} />
+        {(() => { const others = addressGroups.filter(g => g.id !== selected.id && coincide(form, g)); if (!others.length) return null;
+          return needsEditJustification(selected, form, others)
+            ? <Alert severity="warning" sx={{ mt: 2 }}>{COINCIDENCE} Coincide con el grupo {others.map(g => g.id).join(', ')}.<TextField fullWidth size="small" label="Justificación" required value={editJustification} onChange={e => setEditJustification(e.target.value)} inputProps={{ maxLength: JUSTIFICATION_MAX }} helperText={`${editJustification.length}/${JUSTIFICATION_MAX}${selected.justification ? ' · Reemplaza a la justificación anterior.' : ''}`} sx={{ mt: 1.5, bgcolor: 'background.paper' }} /></Alert>
+            : <Alert severity="info" sx={{ mt: 2 }}>Coincide con el grupo {others.map(g => g.id).join(', ')}. Como solo cambian las unidades, no se pide justificación{selected.justification ? ' y se conserva la anterior' : ''}.</Alert>; })()}
+        <TextField fullWidth size="small" label="Motivo del cambio" required value={reason} onChange={e => setReason(e.target.value)} error={!!reasonError} inputProps={{ maxLength: REASON_MAX }} helperText={reasonError || `Obligatorio en toda modificación · ${reason.length}/${REASON_MAX}`} sx={{ mt: 3 }} />
       </Paper>
-      <Stack direction={{ xs: 'column-reverse', sm: 'row' }} justifyContent="flex-end" spacing={1.5} sx={{ mt: 3, pb: 2 }}><Button variant="outlined" onClick={() => setScreen('detail')}>Cancelar</Button><Button type="submit" variant="contained">Guardar cambios</Button></Stack>
+      <Stack direction={{ xs: 'column-reverse', sm: 'row' }} justifyContent="flex-end" spacing={1.5} sx={{ mt: 3, pb: 2 }}><Button variant="outlined" onClick={() => setScreen(editReturn)}>Cancelar</Button><Button type="submit" variant="contained">Guardar cambios</Button></Stack>
     </Box>}
 
     <Dialog open={!!justifyFor} onClose={() => setJustifyFor('')} fullWidth maxWidth="sm"><DialogTitle>Justificar el grupo</DialogTitle><DialogContent><Typography variant="body2" sx={{ mb: 2 }}>Explica por qué este grupo es distinto del que ya existe. La justificación se verá en el detalle del grupo.</Typography><TextField autoFocus fullWidth multiline minRows={2} label="Justificación" value={justifyText} onChange={e => setJustifyText(e.target.value)} inputProps={{ maxLength: JUSTIFICATION_MAX }} helperText={`${justifyText.length}/${JUSTIFICATION_MAX}`} /></DialogContent><DialogActions><Button onClick={() => setJustifyFor('')}>Cancelar</Button><Button variant="contained" disabled={!justifyText.trim()} onClick={() => { setDrafts(ds => ds.map(d => d.tempId === justifyFor ? { ...d, justification: justifyText.trim() } : d)); setJustifyFor(''); }}>Guardar justificación</Button></DialogActions></Dialog>
@@ -207,7 +214,7 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
         <li>Límites: justificación de hasta 300 caracteres; hasta 100 grupos por sesión («Guarda estos grupos antes de capturar más.»). Si un valor sale del catálogo antes de guardar, ese grupo queda «No guardado» con el campo y el valor.</li>
         <li>Sesión de captura: los grupos quedan «Sin guardar» hasta «Revisar y guardar». Una coincidencia (misma configuración con años que se cruzan, o con años, motor o carrocería vacíos) bloquea «Guardar» hasta justificarla o quitar el grupo.</li>
         <li>Roles («Ver el prototipo como»): la cartera es por Cliente: el asesor que tiene al Cliente en su cartera registra y modifica en todas sus Direcciones (la 529 está en la cartera de Pedro y de Ana, así que Pedro también ve BASE MONTERREY); el gerente ve los Clientes de los asesores que supervisa; gerente, KAM y soporte solo consultan; el administrador funcional modifica, ve todas las Direcciones y el reporte de valores «Otro», donde los reasigna al catálogo.</li>
-        <li>«Modificar» pide motivo. Solo una modificación del asesor renueva el último levantamiento.</li>
+        <li>«Modificar» (en la primera entrega desde la clar. 82) pide motivo de hasta 300 caracteres. Solo la modificación del asesor renueva el último levantamiento. El detalle muestra quién hizo la última modificación, y cada edición queda guardada para el historial. Si el grupo ya coincidía con otro y solo cambian las unidades, no se pide justificación. En «Revisar y guardar», «Editar el existente» abre el grupo guardado y, al volver, la coincidencia se revisa de nuevo.</li>
       </Box>
       <Typography fontWeight={700} sx={{ mt: 1 }}>Segunda entrega (no está en esta versión)</Typography>
       <Typography variant="body2" sx={{ mb: 1 }}>Mover de Dirección, desactivar, reactivar, eliminar, vigencia de 12 meses («Desactualizado»), historial y migración desde Salesforce.</Typography>

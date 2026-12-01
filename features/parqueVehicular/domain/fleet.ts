@@ -37,7 +37,10 @@ export type Original = { field: OtroField; value: string; by: string; at: string
 export type Fleet = FleetForm & {
   id: string; addressId: string; justification: string; originals: Original[];
   createdBy: string; createdAt: string; updatedAt: string; lastSurvey: string; editReason: string;
+  /** Autor de la última modificación y rastro de cada edición (clar. 83 y 84). Opcionales por los datos guardados antes. */
+  editedBy?: string; edits?: EditEntry[];
 };
+export type EditEntry = { at: string; by: string; reason: string; before: FleetForm };
 export type Draft = FleetForm & { tempId: string; justification: string };
 
 export const FIELD_LABEL: Record<keyof FleetForm, string> = {
@@ -204,11 +207,21 @@ export function saveDrafts(drafts: Draft[], groups: Fleet[], addressId: string, 
   });
   return { results, groups: all };
 }
-/** «Modificar» con motivo; solo el asesor renueva el último levantamiento al cambiar datos (clar. 17, 37). */
-export function editGroup(group: Fleet, form: FleetForm, reason: string, role: Role, now = new Date()): Fleet {
+/** Motivo de edición: hasta 300 caracteres (clar. 86). */
+export const REASON_MAX = 300;
+/** Cambió algo distinto de las unidades: configuración o años (clar. 87). */
+export const configChanged = (a: FleetForm, b: FleetForm) => (Object.keys(EMPTY_FORM) as (keyof FleetForm)[]).some(k => k !== 'units' && (a[k] ?? '') !== (b[k] ?? ''));
+/** Al editar, se pide justificación solo si cambia la configuración y sigue coincidiendo con otro grupo (clar. 87). */
+export const needsEditJustification = (group: FleetForm, form: FleetForm, others: Fleet[]) => others.length > 0 && configChanged(group, form);
+/** «Modificar» con motivo (clar. 17, 82 a 87): guarda cada edición con autor, fecha, valores anteriores y motivo; solo
+ *  quien tiene «registrar» con el Cliente en su cartera (el asesor del selector) renueva el último levantamiento. */
+export function editGroup(group: Fleet, form: FleetForm, reason: string, role: Role, now = new Date(), opt: { by?: string; others?: Fleet[]; justification?: string } = {}): Fleet {
   const stamp = now.toISOString();
   const changed = JSON.stringify(formOf(group)) !== JSON.stringify(formOf(form));
-  return { ...group, ...formOf(form), editReason: reason.trim(), updatedAt: stamp, lastSurvey: role === 'asesor' && changed ? stamp : group.lastSurvey };
+  const others = opt.others || [];
+  const justification = !others.length ? '' : configChanged(group, form) ? (opt.justification || '').trim() : group.justification;
+  const edit: EditEntry = { at: stamp, by: opt.by || userOf(role), reason: reason.trim(), before: formOf(group) };
+  return { ...group, ...formOf(form), justification, editReason: reason.trim(), editedBy: edit.by, edits: [...(group.edits || []), edit], updatedAt: stamp, lastSurvey: role === 'asesor' && changed ? stamp : group.lastSurvey };
 }
 
 // ---------- Reporte de «Otro» y reasignación (clar. 31, 42, 44, 45) ----------

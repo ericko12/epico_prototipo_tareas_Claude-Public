@@ -2,7 +2,7 @@
 
 Repositorio y publicación: `epico_prototipo_tareas_Claude-Public` → https://ericko12.github.io/epico_prototipo_tareas_Claude-Public/Modulo/clientes/
 
-**Versión del 23-nov-2026** (cartera por Cliente y decisiones C-1 a C-6, clar. 49 a 55), alineada con la spec SDD aprobada por el BA (SPEC-F2-005, cambio `2026-11-06-parque-vehicular`, «alta y consulta») del repositorio `epico/epico-movil`, rama `spec-f2-5/parque-vehicular`. Incluye además «Modificar» con motivo. Las referencias «clar. N» son las clarificaciones de esa spec.
+**Versión del 1-dic-2026** (edición en la primera entrega, clar. 82 a 88; antes, cartera por Cliente y C-1 a C-6, clar. 49 a 55), alineada con la spec SDD aprobada por el BA (SPEC-F2-005, cambio `2026-11-06-parque-vehicular`, «alta y consulta») del repositorio `epico/epico-movil`, rama `spec-f2-5/parque-vehicular`. Incluye además «Modificar» con motivo. Las referencias «clar. N» son las clarificaciones de esa spec.
 
 ## Recorrido
 
@@ -35,7 +35,7 @@ La versión móvil (`diagnostico-mobile.html`, cliente 305) aplica las mismas re
 - **Detalle:** justificación de coincidencia y valor original de un campo reasignado (clar. 42).
 - **Reporte del administrador:** valores «Otro» agrupados, porcentaje del mes contra la meta de 10 % y reasignación al catálogo (clar. 31, 44, 45).
 - **Búsqueda al escribir** en Marca, Modelo y Motor, con «Otro» siempre visible; Tipo sin búsqueda. **Orden de los 27 tipos** por familia, con MC VI antes que MC VII. **Reporte** paginado de 25 en 25 con «Exportar a Excel» (clar. 46 a 48, pedidas en la revisión de Producto del 12-nov-2026).
-- **Modificar** con motivo obligatorio; solo una modificación del asesor renueva el último levantamiento (clar. 17, 37).
+- **Modificar** (en la primera entrega desde la clar. 82) con motivo obligatorio de hasta 300 caracteres; solo la modificación del asesor renueva el último levantamiento. El detalle dice «Modificado el {fecha} por {nombre} · Motivo: …» y cada edición queda guardada con autor, fecha, valores anteriores y motivo para el historial. Si el grupo ya coincidía y solo cambian las unidades, no pide justificación; si cambia la configuración y sigue coincidiendo, pide una nueva. En «Revisar y guardar», **«Editar el existente»** abre el grupo guardado y, al volver, revisa de nuevo la coincidencia (clar. 17, 37, 82 a 88).
 
 **Segunda entrega, no incluida:** mover de Dirección, desactivar, reactivar, eliminar, vigencia de 12 meses, historial y migración desde Salesforce (cambio `2026-11-12-parque-vehicular-mantenimiento`).
 
