@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Alert, Box, Button, Chip, InputAdornment, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
-import { Assessment, ContactPhoneOutlined, EditOutlined, LocalShippingOutlined, QrCode2, Search } from '@mui/icons-material';
+import { Assessment, ContactPhoneOutlined, EditOutlined, LocalShippingOutlined, QrCode2, Search, AssignmentOutlined } from '@mui/icons-material';
 import { useSetBreadcrumb } from '@/features/layoutMain/infrastructure/ui/BreadcrumbContext';
 import { ADDRESSES, CUSTOMERS, ROLES, canSeeReport, universe } from '../../domain/fleet';
 import type { Role } from '../../domain/fleet';
@@ -48,17 +48,16 @@ export default function ParqueVehicularAccess({ clientId, onCreateTask }: { clie
       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
         <Stack direction="row" spacing={1}><LocalShippingOutlined fontSize="small" /><Typography fontWeight={600}>{a.label}</Typography></Stack>
         <Typography sx={{ mt: .5, overflowWrap: 'anywhere' }}>{a.street}</Typography>
-        <Stack direction="row" gap={1} flexWrap="wrap" sx={{ mt: 1.5 }}>
-          <Button variant="outlined" size="small" startIcon={<ContactPhoneOutlined />} onClick={() => setContactsAddressId(a.id)} aria-label={`Contactos de ${a.label}`}>Contactos ({contactsHere(a.id)})</Button>
-          {a.id === '529-BASE' && <Button size="small" onClick={onCreateTask}>Crear tarea desde dirección (simulación)</Button>}
-        </Stack>
       </Paper>
       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}><Typography variant="body2">FORMA DE ENVÍO</Typography><Typography sx={{ mt: .5 }}>{a.shipping}</Typography></Paper>
       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}><Stack direction="row" spacing={1}><QrCode2 fontSize="small" /><Typography>QR</Typography></Stack><Typography color={a.qr ? 'success.main' : 'error.main'}>{a.qr ? 'Activado' : 'Desactivado'}</Typography></Paper>
-      {/* Como en Test: acciones en columna, del mismo ancho; la Dirección fiscal no tiene «Editar». */}
+      {/* Como en Test: acciones en columna, del mismo ancho; la Dirección fiscal no tiene «Editar».
+          Contactos y la tarea de simulación van aquí también, a petición de Desarrollo (2-dic-2026). */}
       <Stack spacing={1}>
         {!a.fiscal && <Button fullWidth variant="outlined" size="small" startIcon={<EditOutlined />} onClick={() => setEditNotice(`«Editar» de ${a.label} es la edición de Direcciones que ya existe en Epico; no forma parte de este prototipo.`)} aria-label={`Editar ${a.label}`}>Editar</Button>}
         <Button fullWidth variant="outlined" size="small" startIcon={<LocalShippingOutlined />} onClick={() => setAddressId(a.id)} aria-label={`Parque vehicular de ${a.label}`}>Parque vehicular</Button>
+        <Button fullWidth variant="outlined" size="small" startIcon={<ContactPhoneOutlined />} onClick={() => setContactsAddressId(a.id)} aria-label={`Contactos de ${a.label}`}>Contactos ({contactsHere(a.id)})</Button>
+        {a.id === '529-BASE' && <Button fullWidth variant="outlined" size="small" startIcon={<AssignmentOutlined />} onClick={onCreateTask} aria-label="Crear tarea desde dirección (simulación)">Tarea (simulación)</Button>}
       </Stack>
     </Box>)}</Stack>
     {!filtered.length && (addresses.length ? <Typography sx={{ py: 3 }}>No se encontraron direcciones.</Typography> : <Alert severity="info" sx={{ mt: 2 }}>Este rol no tiene Direcciones de este cliente en su universo de trabajo.</Alert>)}
