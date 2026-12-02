@@ -103,9 +103,9 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
   }
   const cancelSession = () => { if (drafts.length || JSON.stringify(form) !== JSON.stringify(EMPTY_FORM)) setConfirmCancel(true); else setScreen('list'); };
 
-  const context = <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: '#fafcff', borderColor: '#dce4ef' }}><Stack direction="row" spacing={1.5} alignItems="flex-start"><LocalShippingOutlined color="primary" /><Box sx={{ minWidth: 0 }}><Typography fontWeight={700}>{address.label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{address.street}</Typography><Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{customer.name} · Cuenta {customer.id}</Typography></Box></Stack></Paper>;
-  const title = ({ list: 'Parque vehicular', capture: editingDraft ? 'Corregir grupo de la sesión' : 'Registrar parque vehicular', review: 'Revisar y guardar', result: 'Resultado del guardado', detail: `Grupo ${selectedId}`, edit: `Modificar grupo ${selectedId}` } as Record<Screen, string>)[screen];
-  const back = () => ({ list: onBack, capture: cancelSession, review: () => setScreen('capture'), result: () => setScreen('list'), detail: () => setScreen('list'), edit: () => setScreen(editReturn) } as Record<Screen, () => void>)[screen]();
+  const context = <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: '#fafcff', borderColor: '#dce4ef' }}><Stack direction="row" spacing={1.5} alignItems="flex-start"><LocalShippingOutlined color="primary" /><Box sx={{ minWidth: 0 }}><Typography fontWeight={700}>{address.label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{address.street}</Typography><Typography variant="body2" sx={{ mt: .5 }}><strong>Razón social:</strong> {customer.name} <Box component="span" sx={{ ml: 2 }}>Cliente {customer.id}</Box></Typography></Box></Stack></Paper>;
+  const title = ({ list: 'Parque vehicular', capture: editingDraft ? 'Corregir grupo de la sesión' : 'Registrar parque vehicular', review: 'Revisar y guardar', result: 'Resultado del guardado', detail: 'Parque vehicular', edit: `Modificar grupo ${selectedId}` } as Record<Screen, string>)[screen];
+  const back = () => ({ list: onBack, capture: cancelSession, review: () => setScreen('capture'), result: () => setScreen('list'), detail: onBack, edit: () => setScreen(editReturn) } as Record<Screen, () => void>)[screen]();
   const sessionList = drafts.length > 0 && <Paper variant="outlined" sx={{ p: 2, mb: 3, borderStyle: 'dashed' }}>
     <Typography fontWeight={700} sx={{ mb: 1 }}>Sesión de captura · {drafts.length} grupo(s) sin guardar</Typography>
     <Stack spacing={.75}>{drafts.map(d => <Stack key={d.tempId} direction="row" spacing={1} alignItems="center" flexWrap="wrap"><Chip size="small" label="Sin guardar" /><Typography variant="body2">{d.type} · {summary(d)} · {years(d)} · {d.units} u.</Typography></Stack>)}</Stack>
@@ -118,20 +118,18 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
     </Stack>
     {!storageAvailable && <Alert severity="info" sx={{ mb: 2 }}>Los cambios se conservarán mientras esta pantalla siga abierta. El navegador no permite guardarlos para otra sesión.</Alert>}
     {restored && <Alert severity="info" sx={{ mb: 2 }}>Se cargaron los ejemplos nuevos porque los datos guardados eran de una versión anterior del prototipo.</Alert>}
-    <Button startIcon={<ArrowBack />} onClick={back} sx={{ mb: 1 }}>{screen === 'list' ? 'Volver a Direcciones' : screen === 'review' ? 'Volver a la captura' : screen === 'edit' ? (editReturn === 'review' ? 'Volver a la revisión' : 'Volver al grupo') : 'Volver al parque vehicular'}</Button>
+    <Button startIcon={<ArrowBack />} onClick={back} sx={{ mb: 1 }}>{screen === 'list' || screen === 'detail' ? 'Volver a Direcciones' : screen === 'review' ? 'Volver a la captura' : screen === 'edit' ? (editReturn === 'review' ? 'Volver a la revisión' : 'Volver al grupo') : 'Volver al parque vehicular'}</Button>
     <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2} sx={{ mb: 3 }}>
       <Typography component="h1" variant="h5" fontWeight={700} tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{title}</Typography>
-      {screen === 'list' && mayRegister && <Button variant="contained" startIcon={<Add />} onClick={startCapture}>Registrar parque vehicular</Button>}
-      {screen === 'detail' && selected && mayEdit && <Button variant="outlined" startIcon={<EditOutlined />} onClick={() => openEdit(selected)}>Modificar</Button>}
+      {(screen === 'list' || screen === 'detail') && mayRegister && <Button variant="contained" startIcon={<Add />} onClick={startCapture}>Registrar parque vehicular</Button>}
     </Stack>
     {context}
 
-    {screen === 'list' && <>
+    {(screen === 'list' || screen === 'detail') && <>
       {drafts.length > 0 && <Alert severity="warning" sx={{ mb: 2 }} action={<Stack direction="row" spacing={1}><Button color="inherit" size="small" onClick={() => setScreen('capture')}>Continuar captura</Button><Button color="inherit" size="small" onClick={() => setScreen('review')}>Revisar y guardar</Button></Stack>}>Tienes {drafts.length} grupo(s) sin guardar en esta sesión.</Alert>}
       {sessionList}
-      <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mb: 2 }}><Chip variant="outlined" label={`Grupos registrados: ${addressGroups.length}`} /><Chip variant="outlined" label={`Total de unidades: ${addressGroups.reduce((n, g) => n + Number(g.units), 0)}`} /></Stack>
       {!addressGroups.length ? <Paper variant="outlined" sx={{ p: 5, textAlign: 'center' }}><LocalShippingOutlined sx={{ fontSize: 44, color: 'primary.main' }} /><Typography variant="h6" sx={{ mt: 1 }}>Esta dirección aún no tiene parque vehicular registrado.</Typography>{mayRegister && <Button variant="contained" startIcon={<Add />} onClick={startCapture} sx={{ mt: 2 }}>Registrar parque vehicular</Button>}</Paper> : <>
-        <TableContainer component={Paper} variant="outlined" sx={{ display: { xs: 'none', md: 'block' } }}><Table><TableHead><TableRow>{['Folio', 'Tipo', 'Marca / Modelo', 'Años', 'Unidades', 'Último levantamiento', ''].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead><TableBody>{addressGroups.map(g => <TableRow key={g.id} hover><TableCell><Button onClick={() => { setSelectedId(g.id); setScreen('detail'); }}>{g.id}</Button></TableCell><TableCell>{g.type}</TableCell><TableCell>{summary(g)}</TableCell><TableCell>{years(g)}</TableCell><TableCell>{g.units}</TableCell><TableCell>{fmtDate(g.lastSurvey)}</TableCell><TableCell><Button startIcon={<VisibilityOutlined />} onClick={() => { setSelectedId(g.id); setScreen('detail'); }}>Ver detalle</Button></TableCell></TableRow>)}</TableBody></Table></TableContainer>
+        <TableContainer component={Paper} variant="outlined" sx={{ display: { xs: 'none', md: 'block' } }}><Table><TableHead><TableRow>{['Folio', 'Tipo', 'Marca/Armadora', 'Modelo', 'Rango de años', 'Unidades', 'Último levantamiento', ''].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead><TableBody>{addressGroups.map(g => <TableRow key={g.id} hover><TableCell><Button onClick={() => { setSelectedId(g.id); setScreen('detail'); }}>{g.id}</Button></TableCell><TableCell>{g.type}</TableCell><TableCell><Val g={g} f="brand" /></TableCell><TableCell><Val g={g} f="model" /></TableCell><TableCell>{years(g)}</TableCell><TableCell>{g.units}</TableCell><TableCell>{fmtDate(g.lastSurvey)}</TableCell><TableCell><Button startIcon={<VisibilityOutlined />} onClick={() => { setSelectedId(g.id); setScreen('detail'); }}>Ver detalle</Button></TableCell></TableRow>)}</TableBody></Table></TableContainer>
         <Stack spacing={2} sx={{ display: { xs: 'flex', md: 'none' } }}>{addressGroups.map(g => <Card key={g.id} variant="outlined"><CardContent><Typography fontWeight={700}>{summary(g)}</Typography><Typography variant="body2">{g.type}</Typography><Typography sx={{ my: 1 }}>{years(g)} · {g.units} unidades · Último levantamiento: {fmtDate(g.lastSurvey)}</Typography><Button onClick={() => { setSelectedId(g.id); setScreen('detail'); }}>Ver detalle · {g.id}</Button></CardContent></Card>)}</Stack>
       </>}
       {!mayRegister && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>Solo el asesor que tiene a este Cliente en su cartera registra parque vehicular.</Typography>}
@@ -140,10 +138,12 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
     {screen === 'capture' && <Box component="form" noValidate onSubmit={e => { e.preventDefault(); addAndReview(); }}>
       {sessionList}
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}><FleetFields form={form} errors={errors} onChange={setForm} /><Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>* Campos obligatorios. Nada se guarda hasta elegir «Guardar» en la revisión.</Typography></Paper>
-      <Stack direction={{ xs: 'column-reverse', sm: 'row' }} justifyContent="flex-end" spacing={1.5} sx={{ mt: 3, pb: 2 }}>
+      <Stack direction={{ xs: 'column-reverse', sm: 'row' }} justifyContent="space-between" spacing={1.5} sx={{ mt: 3, pb: 2 }}>
         <Button variant="outlined" onClick={cancelSession}>Cancelar</Button>
-        {!editingDraft && <Button variant="outlined" onClick={addAndContinue}>Agregar otro</Button>}
-        <Button type="submit" variant="contained">{editingDraft ? 'Actualizar y volver a revisar' : 'Revisar y guardar'}</Button>
+        <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1.5}>
+          {!editingDraft && <Button variant="outlined" onClick={addAndContinue}>Agregar otro</Button>}
+          <Button type="submit" variant="contained">{editingDraft ? 'Actualizar y volver a revisar' : 'Revisar y guardar'}</Button>
+        </Stack>
       </Stack>
     </Box>}
 
@@ -176,16 +176,21 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
       <Stack direction="row" justifyContent="flex-end" spacing={1.5} sx={{ mt: 3 }}>{drafts.length > 0 && <Button variant="outlined" onClick={() => setScreen('review')}>Corregir los no guardados</Button>}<Button variant="contained" onClick={() => setScreen('list')}>Ver parque vehicular</Button></Stack>
     </>}
 
-    {screen === 'detail' && selected && <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3 }}>
-        {([['Folio', selected.id], ['Razón social', customer.name], ['Dirección', address.label], ['Tipo', selected.type]] as const).map(([l, v]) => <Box key={l}><Typography variant="body2" color="text.secondary">{l}</Typography><Typography fontWeight={600}>{v}</Typography></Box>)}
-        {(['brand', 'model', ...(hasBody(selected.type) ? ['body', 'bodyModel'] : []), 'motor'] as OtroField[]).map(f => <Box key={f}><Typography variant="body2" color="text.secondary">{FIELD_LABEL[f]}</Typography><Typography fontWeight={600}>{shown(selected, f) ? <Val g={selected} f={f} /> : 'Sin registrar'}</Typography></Box>)}
-        {([['Años', years(selected)], ['Unidades', selected.units], ['Último levantamiento', fmtDate(selected.lastSurvey)], ['Creado por', `${selected.createdBy} · ${fmtDateTime(selected.createdAt)}`]] as const).map(([l, v]) => <Box key={l}><Typography variant="body2" color="text.secondary">{l}</Typography><Typography fontWeight={600}>{v}</Typography></Box>)}
-        {selected.editReason && <Box sx={{ gridColumn: { sm: '1 / -1' } }}><Typography variant="body2" color="text.secondary">Última modificación</Typography><Typography fontWeight={600}>Modificado el {fmtDate(selected.updatedAt)}{selected.editedBy ? ` por ${selected.editedBy}` : ''} · Motivo: {selected.editReason}</Typography>{(selected.edits?.length || 0) > 1 && <Typography variant="body2" color="text.secondary">{selected.edits!.length} ediciones guardadas con autor, fecha, valores anteriores y motivo; se verán en el historial (cambio de mantenimiento).</Typography>}</Box>}
-      </Box>
-      {selected.justification && <Alert severity="info" sx={{ mt: 3 }}>Justificación de coincidencia: {selected.justification}</Alert>}
-      {selected.originals.map((o, i) => <Alert key={i} severity="info" variant="outlined" sx={{ mt: 1.5 }}>{FIELD_LABEL[o.field]} · Valor original: {o.value} · reasignado por {o.by} el {fmtDate(o.at)}</Alert>)}
-    </Paper>}
+    <Dialog open={screen === 'detail' && !!selected} onClose={() => setScreen('list')} fullWidth maxWidth="sm" aria-labelledby="detalle-grupo">
+      <DialogTitle id="detalle-grupo" sx={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase' }}>Detalle del grupo</DialogTitle>
+      {selected && <DialogContent dividers>
+        {/* Como en Test: una fila por dato, etiqueta a la izquierda y valor a la derecha. */}
+        {([['Folio', selected.id], ['Razón social', customer.name], ['Dirección', <Typography key="d" component="span" color="primary" sx={{ fontSize: 'inherit' }}>{address.street}</Typography>], ['Tipo', selected.type],
+          ...(['brand', 'model', ...(hasBody(selected.type) ? ['body', 'bodyModel'] : []), 'motor'] as OtroField[]).map(f => [FIELD_LABEL[f], shown(selected, f) ? <Val key={f} g={selected} f={f} /> : 'Sin registrar']),
+          ['Rango de años', years(selected)], ['Unidades', selected.units], ['Último levantamiento', fmtDate(selected.lastSurvey)], ['Creado por', selected.createdBy], ['Fecha de creación', fmtDate(selected.createdAt)],
+          ...(selected.editReason ? [['Última modificación', 'Modificado el ' + fmtDate(selected.updatedAt) + (selected.editedBy ? ' por ' + selected.editedBy : '') + ' · Motivo: ' + selected.editReason]] : []),
+        ] as [string, React.ReactNode][]).map(([l, v]) => <Stack key={l} direction="row" justifyContent="space-between" spacing={2} sx={{ py: .75, borderBottom: '1px solid', borderColor: 'divider' }}><Typography variant="body2" color="text.secondary">{l}</Typography><Typography variant="body2" fontWeight={600} sx={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{v}</Typography></Stack>)}
+        {(selected.edits?.length || 0) > 1 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{selected.edits!.length} ediciones guardadas con autor, fecha, valores anteriores y motivo; se verán en el historial (cambio de mantenimiento).</Typography>}
+        {selected.justification && <Alert severity="info" sx={{ mt: 2 }}>Justificación de coincidencia: {selected.justification}</Alert>}
+        {selected.originals.map((o, i) => <Alert key={i} severity="info" variant="outlined" sx={{ mt: 1.5 }}>{FIELD_LABEL[o.field]} · Valor original: {o.value} · reasignado por {o.by} el {fmtDate(o.at)}</Alert>)}
+      </DialogContent>}
+      <DialogActions>{selected && mayEdit && <Button startIcon={<EditOutlined />} onClick={() => openEdit(selected)}>Modificar</Button>}<Button variant="outlined" onClick={() => setScreen('list')}>Cerrar</Button></DialogActions>
+    </Dialog>
 
     {screen === 'edit' && selected && <Box component="form" noValidate onSubmit={e => { e.preventDefault(); saveEdit(); }}>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
@@ -210,7 +215,9 @@ export default function ParqueVehicularPage({ customerId, addressId, role, onBac
         <li>Como en Salesforce, el modelo depende solo de la marca: VOLVO ofrece sus 34 modelos (autobuses y tractocamiones) en cualquier tipo. La spec pide filtrar por tipo y marca (clar. 24); se aplicará cuando Empresas clasifique los modelos por tipo.</li>
         <li>Dos ramas: Tipo → Marca → Modelo, y en autobuses Tipo → Carrocería → Modelo de carrocería. El motor no se filtra. Cambiar la marca no borra la carrocería.</li>
         <li>«Otro (no está en la lista)» con texto obligatorio (máx. 60) en marca, modelo, carrocería, modelo de carrocería y motor. Se marca «No catalogado».</li>
-        <li>Obligatorios: tipo, marca, modelo y unidades («Este dato es obligatorio.»). Años de cuatro dígitos, no futuros; con un solo año el grupo se muestra con ese año (2019, no 2019–2019).</li>
+        <li>Obligatorios: tipo, marca y unidades, y el modelo solo si la marca tiene modelos en el catálogo; con una marca sin modelos (p. ej. remolques) o «Otro», el modelo es opcional (clar. 108). Texto: «Este dato es obligatorio.».</li>
+        <li>Como en Test: listas en orden alfabético con «Otro» al final (clar. 73), Tipo agrupado por familia, folios desde 10000, fechas como «27 Noviembre 2026», detalle en la ventana «Detalle del grupo» y «Cliente» en lugar de «Cuenta».</li>
+        <li> Años de cuatro dígitos, no futuros; con un solo año el grupo se muestra con ese año (2019, no 2019–2019).</li>
         <li>Límites: justificación de hasta 300 caracteres; hasta 100 grupos por sesión («Guarda estos grupos antes de capturar más.»). Si un valor sale del catálogo antes de guardar, ese grupo queda «No guardado» con el campo y el valor.</li>
         <li>Sesión de captura: los grupos quedan «Sin guardar» hasta «Revisar y guardar». Una coincidencia (misma configuración con años que se cruzan, o con años, motor o carrocería vacíos) bloquea «Guardar» hasta justificarla o quitar el grupo.</li>
         <li>Roles («Ver el prototipo como»): la cartera es por Cliente: el asesor que tiene al Cliente en su cartera registra y modifica en todas sus Direcciones (la 529 está en la cartera de Pedro y de Ana, así que Pedro también ve BASE MONTERREY); el gerente ve los Clientes de los asesores que supervisa; gerente, KAM y soporte solo consultan; el administrador funcional modifica, ve todas las Direcciones y el reporte de valores «Otro», donde los reasigna al catálogo.</li>

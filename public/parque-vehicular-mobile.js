@@ -1,9 +1,9 @@
 /* Parque vehicular · versión móvil del prototipo.
  * Mismas reglas que la versión de escritorio (features/parqueVehicular/domain/fleet.ts), tomadas de la spec SDD
- * «2026-11-06-parque-vehicular» (alta y consulta) más «Modificar» con motivo.
- * Catálogo: parque-vehicular-catalog.json, generado de la matriz de Salesforce. */
+ * «2026-11-06-parque-vehicular» (alta, consulta y edición).
+ * Catálogo: parque-vehicular-catalog.json, generado de las listas de Salesforce extraídas el 24-nov-2026 (clar. 107). */
 (() => {
-  const storageKey = 'epico-mobile-fleet-v2';
+  const storageKey = 'epico-mobile-fleet-v3';
   const OTRO = '__OTRO__';
   const OTRO_LABEL = 'Otro (no está en la lista)';
   const OTRO_MAX = 60;
@@ -22,8 +22,8 @@
   const stamp = '2026-10-20T12:00:00.000Z';
   const sample = (f, extra) => ({ ...blank, ...f, justification: '', createdBy: 'Asesor (demo)', createdAt: stamp, updatedAt: stamp, lastSurvey: stamp, editReason: '', ...extra });
   const examples = [
-    sample({ type: 'Servicio pesado', brand: 'FREIGHTLINER', model: OTRO, modelText: 'COLUMBIA', motor: 'Detroit DD13', from: '2010', to: '2018', units: '25' }, { id: '00123', addressId: '305-A' }),
-    sample({ type: 'Servicio pesado', brand: 'VOLVO', model: 'VNL 670', motor: 'D13', from: '2019', to: '2022', units: '10' }, { id: '00124', addressId: '305-A' }),
+    sample({ type: 'Servicio pesado', brand: 'FREIGHTLINER', model: OTRO, modelText: 'COLUMBIA', motor: 'Detroit DD13', from: '2010', to: '2018', units: '25' }, { id: '10000', addressId: '305-A' }),
+    sample({ type: 'Servicio pesado', brand: 'VOLVO', model: 'VNL 670', motor: 'D13', from: '2019', to: '2022', units: '10' }, { id: '10001', addressId: '305-A' }),
   ];
   const stage = $('fleetStage');
   let catalog = null;
@@ -46,14 +46,23 @@
 
   // ---------- Catálogo y reglas ----------
   const hasBody = type => type.startsWith('Autobús');
+  /** Listas en orden alfabético; «Otro» va al final (clar. 73). */
+  const alpha = list => [...(list || [])].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true }));
   function optionsFor(v, field) {
     if (!catalog) return [];
-    if (field === 'brand') return v.type ? catalog.marcas[v.type] || [] : undefined;
-    if (field === 'model') return v.brand ? (v.brand === OTRO ? [] : catalog.modelos[v.type + '|' + v.brand] || []) : undefined;
-    if (field === 'body') return hasBody(v.type) ? catalog.carrocerias[v.type] || [] : undefined;
-    if (field === 'bodyModel') return hasBody(v.type) && v.body ? (v.body === OTRO ? [] : catalog.modelosCarroceria[v.type + '|' + v.body] || []) : undefined;
-    return catalog.motores;
+    if (field === 'brand') return v.type ? alpha(catalog.marcas[v.type]) : undefined;
+    if (field === 'model') return v.brand ? (v.brand === OTRO ? [] : alpha(catalog.modelos[v.type + '|' + v.brand])) : undefined;
+    if (field === 'body') return hasBody(v.type) ? alpha(catalog.carrocerias[v.type]) : undefined;
+    if (field === 'bodyModel') return hasBody(v.type) && v.body ? (v.body === OTRO ? [] : alpha(catalog.modelosCarroceria[v.type + '|' + v.body])) : undefined;
+    return alpha(catalog.motores);
   }
+  /** El modelo es obligatorio solo si el catálogo ofrece modelos para la marca (clar. 108). */
+  const modelRequired = v => !!v.brand && v.brand !== OTRO && (optionsFor(v, 'model') || []).length > 0;
+  /** Familia de cada tipo, para agrupar la lista de Tipo (clar. 47, como en Test). */
+  const typeFamily = t => t.startsWith('Autobús') ? 'Autobús' : t.startsWith('Especializado') ? 'Especializado' : t.startsWith('MC ') ? 'Montacargas' : t.startsWith('Motocicletas') ? 'Motocicletas' : t.startsWith('REMOLQUE') ? 'Remolques' : 'Servicio';
+  const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  /** «27 Noviembre 2026», como en el ambiente de pruebas. */
+  const fmtDate = s => { const d = new Date(s); return String(d.getDate()).padStart(2, '0') + ' ' + MESES[d.getMonth()] + ' ' + d.getFullYear(); };
   const shown = (g, f) => g[f] === OTRO ? g[f + 'Text'] : g[f];
   const norm = s => String(s).trim().toLocaleLowerCase('es');
   const valueHtml = (g, f) => esc(shown(g, f) || '—') + (g[f] === OTRO ? ' <span class="tag">No catalogado</span>' : '');
@@ -80,7 +89,7 @@
       if (!(optionsFor(v, f) || []).includes(val)) e[f] = unavailable(f, val);
     };
     if (!v.type) e.type = REQUIRED; else if (!catalog?.tipos.includes(v.type)) e.type = unavailable('type', v.type);
-    pick('brand', true); pick('model', true);
+    pick('brand', true); pick('model', modelRequired(v));
     if (hasBody(v.type)) { pick('body', false); if (v.body) pick('bodyModel', false); }
     pick('motor', false);
     const year = new Date().getFullYear();
@@ -98,13 +107,13 @@
   const same = (a, b, f) => key(a, f) === key(b, f);
   const sameOrEmpty = (a, b, f) => !a[f] || !b[f] || same(a, b, f);
   function coincide(a, b) {
-    if (a.type !== b.type || !same(a, b, 'brand') || !same(a, b, 'model') || !sameOrEmpty(a, b, 'motor')) return false;
+    if (a.type !== b.type || !same(a, b, 'brand') || !sameOrEmpty(a, b, 'model') || !sameOrEmpty(a, b, 'motor')) return false;
     if (hasBody(a.type) && (!sameOrEmpty(a, b, 'body') || !sameOrEmpty(a, b, 'bodyModel'))) return false;
     if ((!a.from && !a.to) || (!b.from && !b.to)) return true;
     const af = Number(a.from || a.to), at = Number(a.to || a.from), bf = Number(b.from || b.to), bt = Number(b.to || b.from);
     return af <= bt && bf <= at;
   }
-  const nextFolio = () => String(Math.max(124, ...groups.map(g => Number(g.id) || 0)) + 1).padStart(5, '0');
+  const nextFolio = () => String(Math.max(9999, ...groups.map(g => Number(g.id) || 0)) + 1);
   const addressGroups = () => groups.filter(g => g.addressId === address.id)
     .sort((a, b) => a.type.localeCompare(b.type, 'es') || shown(a, 'brand').localeCompare(shown(b, 'brand'), 'es') || a.id.localeCompare(b.id));
 
@@ -115,20 +124,24 @@
     host.replaceChildren();
     if (activeCustomer.id !== '305') return;
     host.innerHTML = '<h3 class="epico-section-heading">Direcciones</h3>';
-    for (const item of addresses) {
+    addresses.forEach((item, index) => {
       const card = document.createElement('article');
       card.className = 'card group';
-      card.innerHTML = '<strong>' + esc(item.label) + '</strong><button type="button" class="btn alt full">Parque vehicular</button>';
-      const button = card.querySelector('button');
+      const fiscal = index === 0;
+      card.innerHTML = '<strong>' + (fiscal ? 'DIRECCIÓN FISCAL' : 'DIRECCIÓN ' + index) + '</strong><div class="sub">' + esc(item.label) + '</div>'
+        + (fiscal ? '' : '<button type="button" class="btn alt full" data-edit-address>Editar</button>')
+        + '<button type="button" class="btn alt full" data-fleet>Parque vehicular</button>';
+      card.querySelector('[data-edit-address]')?.addEventListener('click', () => notify('«Editar» es la edición de Direcciones que ya existe en Epico; no forma parte de este prototipo.'));
+      const button = card.querySelector('[data-fleet]');
       button.setAttribute('aria-label', 'Parque vehicular de ' + item.label);
       button.onclick = () => { address = item; drafts = []; showScreen('fleet'); renderList(); };
       host.append(card);
-    }
+    });
   }
 
   function show(title, backLabel, back, content) {
     stage.innerHTML = '<button type="button" class="btn text" data-back><span class="mi" aria-hidden="true">arrow_back</span> ' + esc(backLabel) + '</button>'
-      + '<div class="card"><h2 tabindex="-1">' + esc(title) + '</h2><div class="sub">' + esc(activeCustomer.name) + ' · ' + esc(activeCustomer.id)
+      + '<div class="card"><h2 tabindex="-1">' + esc(title) + '</h2><div class="sub">Razón social: ' + esc(activeCustomer.name) + ' · Cliente ' + esc(activeCustomer.id)
       + '</div><strong>' + esc(address.label) + '</strong><div class="sub">Rol de prueba: ' + esc(role()) + '</div></div>' + content;
     stage.querySelector('[data-back]').onclick = back;
     stage.querySelector('h2').focus({ preventScroll: true });
@@ -139,15 +152,13 @@
 
   function renderList() {
     const rows = addressGroups();
-    const total = rows.reduce((sum, row) => sum + Number(row.units), 0);
     show('Parque vehicular', 'Volver a Direcciones', () => { openClient(); $('fleetAddresses').scrollIntoView({ block: 'start' }); },
       (drafts.length ? '<div class="notice">Tienes ' + drafts.length + ' grupo(s) sin guardar.</div><button class="btn alt full" data-review>Revisar y guardar</button>' : '')
       + sessionHtml()
-      + '<div class="row"><span class="tag">Grupos: ' + rows.length + '</span><span class="tag">Unidades: ' + total + '</span></div>'
       + (mayRegister() ? '<button class="btn full" data-new>Registrar parque vehicular</button>' : '<div class="notice">Solo el asesor que tiene a este Cliente en su cartera registra parque vehicular.</div>')
       + (rows.length ? rows.map((row, index) => '<article class="card group"><strong>' + valueHtml(row, 'brand') + ' / ' + valueHtml(row, 'model') + '</strong>'
         + '<div class="sub">' + esc(row.id) + ' · ' + esc(row.type) + '</div><div class="sub">' + esc(years(row)) + ' · ' + esc(row.units) + ' unidades</div>'
-        + '<div class="sub">Último levantamiento: ' + esc(new Date(row.lastSurvey).toLocaleDateString('es-MX')) + '</div>'
+        + '<div class="sub">Último levantamiento: ' + esc(fmtDate(row.lastSurvey)) + '</div>'
         + '<button type="button" class="btn alt full" data-group="' + index + '">Ver detalle</button></article>').join('')
         : '<div class="notice">Esta dirección aún no tiene parque vehicular registrado.</div>'));
     stage.querySelector('[data-new]')?.addEventListener('click', () => renderForm());
@@ -161,10 +172,10 @@
       + fields.map(f => '<div class="field"><strong>' + esc(labels[f]) + '</strong><span class="field-read">' + (f === 'type' ? esc(row.type) : shown(row, f) ? valueHtml(row, f) : 'Sin registrar') + '</span></div>').join('')
       + '<div class="field"><strong>Años</strong><span class="field-read">' + esc(years(row)) + '</span></div>'
       + '<div class="field"><strong>Unidades</strong><span class="field-read">' + esc(row.units) + '</span></div>'
-      + '<div class="field"><strong>Último levantamiento</strong><span class="field-read">' + esc(new Date(row.lastSurvey).toLocaleDateString('es-MX')) + '</span></div>'
+      + '<div class="field"><strong>Último levantamiento</strong><span class="field-read">' + esc(fmtDate(row.lastSurvey)) + '</span></div>'
       + '<div class="field"><strong>Creado por</strong><span class="field-read">' + esc(row.createdBy) + '</span></div>'
       + (row.justification ? '<div class="notice">Justificación de coincidencia: ' + esc(row.justification) + '</div>' : '')
-      + (row.editReason ? '<div class="sub">Modificado el ' + esc(new Date(row.updatedAt).toLocaleDateString('es-MX')) + (row.editedBy ? ' por ' + esc(row.editedBy) : '') + ' · Motivo: ' + esc(row.editReason) + '</div>' : '')
+      + (row.editReason ? '<div class="sub">Modificado el ' + esc(fmtDate(row.updatedAt)) + (row.editedBy ? ' por ' + esc(row.editedBy) : '') + ' · Motivo: ' + esc(row.editReason) + '</div>' : '')
       + ((row.edits || []).length > 1 ? '<div class="sub">' + row.edits.length + ' ediciones guardadas para el historial (cambio de mantenimiento).</div>' : '')
       + '</div>' + (mayEdit() ? '<button class="btn full" data-edit>Modificar</button>' : ''));
     stage.querySelector('[data-edit]')?.addEventListener('click', () => renderForm(row));
@@ -198,16 +209,17 @@
     function draw(errors = {}) {
       const select = (f, required) => {
         const options = optionsFor(v, f);
-        const forced = (f === 'model' && v.brand === OTRO) || (f === 'bodyModel' && v.body === OTRO);
+        const forced = f === 'bodyModel' && v.body === OTRO;
+        const optionalModel = f === 'model' && !!v.brand && !required;
         const disabled = options === undefined || forced;
         const empty = !disabled && options.length === 0;
-        const hint = forced ? 'Se escribe a mano porque la opción anterior es «Otro».' : empty ? 'No hay opciones disponibles para esta combinación. Solicita la revisión del catálogo.'
+        const hint = forced ? 'Se escribe a mano porque la opción anterior es «Otro».' : optionalModel ? (v.brand === OTRO ? 'Opcional: la marca es «Otro».' : 'No hay opciones disponibles para esta combinación. Solicita la revisión del catálogo. El modelo es opcional.') : empty ? 'No hay opciones disponibles para esta combinación. Solicita la revisión del catálogo.'
           : options === undefined ? (f === 'body' || (f === 'bodyModel' && !hasBody(v.type)) ? 'Solo para autobuses.' : 'Selecciona primero la opción anterior.') : '';
         // Marca, Modelo y Motor: campo para filtrar la lista al escribir (clar. 46).
         const searchable = ['brand', 'model', 'motor'].includes(f) && !disabled && options.length > 0;
         return '<div class="field"><label for="fleet-' + f + '">' + esc(labels[f]) + (required ? ' *' : '') + '</label>'
           + (searchable ? '<input type="search" data-q="' + f + '" placeholder="Escribe para buscar" aria-label="Buscar ' + esc(labels[f].toLocaleLowerCase('es')) + '">' : '')
-          + '<select id="fleet-' + f + '" data-f="' + f + '"' + (disabled ? ' disabled' : '') + '><option value="">Seleccionar</option>'
+          + '<select id="fleet-' + f + '" data-f="' + f + '"' + (disabled ? ' disabled' : '') + '><option value="">Seleccione una opción</option>'
           + (options || []).map(o => '<option' + (v[f] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('')
           + '<option value="' + OTRO + '"' + (v[f] === OTRO ? ' selected' : '') + '>' + OTRO_LABEL + '</option></select>'
           + (v[f] === OTRO ? '<input data-t="' + f + '" maxlength="' + OTRO_MAX + '" aria-label="' + esc(labels[f]) + ' escrito" placeholder="Escribe el valor que falta" value="' + esc(v[f + 'Text']) + '">' : '')
@@ -215,9 +227,10 @@
       };
       const input = (f, required) => '<div class="field"><label for="fleet-' + f + '">' + esc(labels[f]) + (required ? ' *' : '') + '</label><input inputmode="numeric" id="fleet-' + f + '" data-n="' + f + '" value="' + esc(v[f]) + '">'
         + (errors[f] ? '<small style="color:#c62828">' + esc(errors[f]) + '</small>' : '') + '</div>';
-      host.innerHTML = '<div class="field"><label for="fleet-type">Tipo *</label><select id="fleet-type" data-f="type"><option value="">Seleccionar</option>'
-        + catalog.tipos.map(t => '<option' + (v.type === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' + (errors.type ? '<small style="color:#c62828">' + esc(errors.type) + '</small>' : '') + '</div>'
-        + select('brand', true) + select('model', true) + select('motor', false) + select('body', false) + select('bodyModel', false)
+      const families = [...new Set(catalog.tipos.map(typeFamily))];
+      host.innerHTML = '<div class="field"><label for="fleet-type">Tipo *</label><select id="fleet-type" data-f="type"><option value="">Seleccione una opción</option>'
+        + families.map(fam => '<optgroup label="' + esc(fam) + '">' + catalog.tipos.filter(t => typeFamily(t) === fam).map(t => '<option' + (v.type === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</optgroup>').join('') + '</select>' + (errors.type ? '<small style="color:#c62828">' + esc(errors.type) + '</small>' : '') + '</div>'
+        + select('brand', true) + select('model', modelRequired(v)) + select('motor', false) + select('body', false) + select('bodyModel', false)
         + input('from') + input('to') + input('units', true)
         + (hasBody(v.type) ? '<div class="notice">Marca y Modelo describen el chasis (p. ej. VOLVO B11R); Carrocería y Modelo de carrocería, la carrocería montada encima (p. ej. MARCOPOLO PARADISO G8 1200).</div>' : '');
       host.querySelectorAll('[data-f]').forEach(el => { el.onchange = () => change(el.dataset.f, el.value); });
@@ -227,7 +240,7 @@
           const control = host.querySelector('[data-f="' + f + '"]');
           const hits = (optionsFor(v, f) || []).filter(o => o.toLocaleLowerCase('es').includes(q));
           const keep = v[f] && v[f] !== OTRO && !hits.includes(v[f]) ? [v[f]] : [];
-          control.replaceChildren(new Option('Seleccionar', ''), ...[...keep, ...hits].map(o => new Option(o, o, false, v[f] === o)),
+          control.replaceChildren(new Option('Seleccione una opción', ''), ...[...keep, ...hits].map(o => new Option(o, o, false, v[f] === o)),
             ...(q && !hits.length ? [Object.assign(new Option('No hay opciones con «' + el.value.trim() + '»', ''), { disabled: true })] : []),
             new Option(OTRO_LABEL, OTRO, false, v[f] === OTRO));
         };
@@ -237,11 +250,11 @@
       if (editing) form.querySelector('[data-justify]').classList.toggle('hidden', !needsJust());
     }
     function change(f, value) {
-      const loses = (f === 'type' && (v.brand || v.body)) || (f === 'brand' && v.model && v.model !== OTRO) || (f === 'body' && v.bodyModel && v.bodyModel !== OTRO);
+      const loses = (f === 'type' && (v.brand || v.body)) || (f === 'brand' && v.model) || (f === 'body' && v.bodyModel && v.bodyModel !== OTRO);
       if (loses && !confirm(f === 'type' ? 'Se quitarán marca, modelo, carrocería y modelo de carrocería. ¿Cambiar?' : f === 'brand' ? 'Se quitará el modelo. La carrocería y el motor se conservan. ¿Cambiar?' : 'Se quitará el modelo de carrocería. ¿Cambiar?')) { draw(); return; }
       v[f] = value;
       if (f === 'type') Object.assign(v, { brand: '', brandText: '', model: '', modelText: '', body: '', bodyText: '', bodyModel: '', bodyModelText: '' });
-      if (f === 'brand') Object.assign(v, { model: value === OTRO ? OTRO : '', modelText: '' }, value === OTRO ? {} : { brandText: '' });
+      if (f === 'brand') Object.assign(v, { model: '', modelText: '' }, value === OTRO ? {} : { brandText: '' });
       if (f === 'body') Object.assign(v, { bodyModel: value === OTRO ? OTRO : '', bodyModelText: '' }, value === OTRO ? {} : { bodyText: '' });
       if (['model', 'bodyModel', 'motor'].includes(f) && value !== OTRO) v[f + 'Text'] = '';
       draw();

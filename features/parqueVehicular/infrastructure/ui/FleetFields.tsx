@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material';
-import { FIELD_LABEL, OTRO, OTRO_LABEL, OTRO_MAX, TYPES, applyChange, hasBody, optionsFor, textKey, wouldLose } from '../../domain/fleet';
+import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, ListSubheader, MenuItem, TextField } from '@mui/material';
+import { FIELD_LABEL, OTRO, OTRO_LABEL, OTRO_MAX, TYPES, applyChange, hasBody, modelRequired, optionsFor, textKey, typeFamily, wouldLose } from '../../domain/fleet';
 import type { Errors, FleetForm, OtroField } from '../../domain/fleet';
 
 const NO_OPTIONS = 'No hay opciones disponibles para esta combinación. Solicita la revisión del catálogo.';
 const NONE = '__NONE__';
+const PLACEHOLDER = 'Seleccione una opción';
+/** Etiquetas en mayúsculas y siempre arriba, como en el ambiente de pruebas. */
+const LABEL_SX = { '& .MuiInputLabel-root': { textTransform: 'uppercase', fontSize: 13 } };
 
 /** Campos de captura de un grupo con las dos ramas de catálogo, «Otro» con texto y confirmación al limpiar dependientes. */
 export default function FleetFields({ form, errors, onChange }: { form: FleetForm; errors: Errors; onChange: (next: FleetForm) => void }) {
@@ -20,12 +23,16 @@ export default function FleetFields({ form, errors, onChange }: { form: FleetFor
   const select = (field: OtroField, required: boolean, hint?: string) => {
     const options = optionsFor(form, field);
     const disabled = options === undefined;
-    const forcedOtro = (field === 'model' && form.brand === OTRO) || (field === 'bodyModel' && form.body === OTRO);
+    const forcedOtro = field === 'bodyModel' && form.body === OTRO;
     const empty = !disabled && !forcedOtro && options.length === 0;
-    const helper = errors[field] || (forcedOtro ? 'Se escribe a mano porque la opción anterior es «Otro».' : empty ? NO_OPTIONS : disabled ? hint : undefined);
+    // Con marca sin modelos o «Otro», el modelo es opcional (clar. 108).
+    const optionalModel = field === 'model' && !!form.brand && !required;
+    const helper = errors[field] || (forcedOtro ? 'Se escribe a mano porque la opción anterior es «Otro».'
+      : optionalModel ? (form.brand === OTRO ? 'Opcional: la marca es «Otro».' : `${NO_OPTIONS} El modelo es opcional.`)
+      : empty ? NO_OPTIONS : disabled ? hint : undefined);
     // Marca, Modelo y Motor se filtran al escribir; «Otro» siempre visible (clar. 46).
     const searchable = field === 'brand' || field === 'model' || field === 'motor';
-    return <Box key={field} sx={{ display: 'grid', gap: 1.5, alignContent: 'start' }}>
+    return <Box key={field} sx={{ display: 'grid', gap: 1.5, alignContent: 'start', ...LABEL_SX }}>
       {searchable ? <Autocomplete<string>
         id={`fleet-${field}`} size="small" fullWidth disabled={disabled || forcedOtro}
         options={[...(options || []), OTRO]} value={form[field] || null}
@@ -40,12 +47,12 @@ export default function FleetFields({ form, errors, onChange }: { form: FleetFor
         renderOption={(props, o, state) => { const { key, ...rest } = props as typeof props & { key: string };
           return <li key={key} {...rest}>{o === NONE ? `No hay opciones con «${state.inputValue.trim()}»` : o === OTRO ? <em>{OTRO_LABEL}</em> : o}</li>; }}
         ListboxProps={{ style: { maxHeight: 320 } }}
-        renderInput={params => <TextField {...params} label={FIELD_LABEL[field]} required={required} placeholder="Escribe para buscar" error={!!errors[field]} helperText={helper} />}
+        renderInput={params => <TextField {...params} label={FIELD_LABEL[field]} required={required} placeholder={PLACEHOLDER} InputLabelProps={{ ...params.InputLabelProps, shrink: true }} error={!!errors[field]} helperText={helper} />}
       /> : <TextField select fullWidth size="small" id={`fleet-${field}`} label={FIELD_LABEL[field]} required={required}
         value={form[field]} disabled={disabled || forcedOtro} onChange={e => change(field, e.target.value)}
-        error={!!errors[field]} helperText={helper}
-        SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 360 } } } }}>
-        <MenuItem value="">Seleccionar</MenuItem>
+        error={!!errors[field]} helperText={helper} InputLabelProps={{ shrink: true }}
+        SelectProps={{ displayEmpty: true, renderValue: v => (v ? (v === OTRO ? OTRO_LABEL : String(v)) : <span style={{ opacity: .6 }}>{PLACEHOLDER}</span>), MenuProps: { PaperProps: { sx: { maxHeight: 360 } } } }}>
+        <MenuItem value="">{PLACEHOLDER}</MenuItem>
         {(options || []).map(o => <MenuItem key={o} value={o}>{o}</MenuItem>)}
         <MenuItem value={OTRO}>{OTRO_LABEL}</MenuItem>
       </TextField>}
@@ -55,19 +62,20 @@ export default function FleetFields({ form, errors, onChange }: { form: FleetFor
         helperText={errors[textKey(field)] || `Escribe el valor que falta. Lo revisaremos para agregarlo al catálogo. ${form[textKey(field)].length}/${OTRO_MAX}`} />}
     </Box>;
   };
-  const text = (field: 'from' | 'to' | 'units', required = false) => <TextField key={field} fullWidth size="small" id={`fleet-${field}`} label={FIELD_LABEL[field]} required={required}
+  const text = (field: 'from' | 'to' | 'units', required = false) => <TextField key={field} fullWidth size="small" id={`fleet-${field}`} label={FIELD_LABEL[field]} required={required} sx={LABEL_SX} InputLabelProps={{ shrink: true }}
     value={form[field]} onChange={e => onChange({ ...form, [field]: e.target.value })} error={!!errors[field]} helperText={errors[field]}
     inputProps={{ inputMode: 'numeric', maxLength: field === 'units' ? 6 : 4 }} />;
 
   return <>
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5 }}>
-      <TextField select fullWidth size="small" id="fleet-type" label={FIELD_LABEL.type} required value={form.type} onChange={e => change('type', e.target.value)}
-        error={!!errors.type} helperText={errors.type} SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 360 } } } }}>
-        <MenuItem value="">Seleccionar</MenuItem>
-        {TYPES.map(t => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+      <TextField select fullWidth size="small" id="fleet-type" label={FIELD_LABEL.type} required value={form.type} onChange={e => change('type', e.target.value)} sx={LABEL_SX} InputLabelProps={{ shrink: true }}
+        error={!!errors.type} helperText={errors.type} SelectProps={{ displayEmpty: true, renderValue: v => (v ? String(v) : <span style={{ opacity: .6 }}>{PLACEHOLDER}</span>), MenuProps: { PaperProps: { sx: { maxHeight: 360 } } } }}>
+        <MenuItem value="">{PLACEHOLDER}</MenuItem>
+        {/* Agrupados por familia con encabezados, como en Test (clar. 47). */}
+        {TYPES.flatMap((t, i) => [...(i === 0 || typeFamily(TYPES[i - 1]) !== typeFamily(t) ? [<ListSubheader key={`h-${typeFamily(t)}`}>{typeFamily(t)}</ListSubheader>] : []), <MenuItem key={t} value={t}>{t}</MenuItem>])}
       </TextField>
       {select('brand', true, 'Selecciona primero el tipo para consultar las marcas disponibles.')}
-      {select('model', true, 'Selecciona primero la marca.')}
+      {select('model', modelRequired(form), 'Selecciona primero la marca.')}
       {select('motor', false)}
       {select('body', false, 'Solo para autobuses.')}
       {select('bodyModel', false, bus ? 'Selecciona primero la carrocería.' : 'Solo para autobuses.')}

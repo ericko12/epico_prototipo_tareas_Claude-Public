@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { INITIAL_FLEETS, validStoredFleets } from '../../domain/fleet';
 import type { Fleet } from '../../domain/fleet';
 
-/** Clave propia de esta versión; la anterior (`-v1`) tenía otro formato y se ignora. */
-export const STORAGE_KEY = 'epico-tareas-fleet-review-v2';
+/** Clave propia de esta versión (v3: folios desde 10000); las anteriores se ignoran. */
+export const STORAGE_KEY = 'epico-tareas-fleet-review-v3';
 
 /** Grupos guardados del prototipo, compartidos entre la pantalla de Dirección y el reporte del administrador. */
 export function useFleetStore() {
@@ -25,5 +25,7 @@ export function useFleetStore() {
   return { groups, setGroups, loaded, storageAvailable, restored, reset };
 }
 
-export const fmtDate = (value: string) => new Date(value).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+/** «27 Noviembre 2026», como en el ambiente de pruebas. */
+export const fmtDate = (value: string) => { const d = new Date(value); return `${String(d.getDate()).padStart(2, '0')} ${MESES[d.getMonth()]} ${d.getFullYear()}`; };
 export const fmtDateTime = (value: string) => new Date(value).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });

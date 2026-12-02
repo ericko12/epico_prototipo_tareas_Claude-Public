@@ -83,7 +83,16 @@ const changed = f.applyChange(bus, 'brand', 'SCANIA');
 assert.equal(changed.model, '');
 assert.equal(changed.body, 'MARCOPOLO', 'Cambiar la marca conserva la carrocería');
 assert.equal(f.applyChange(bus, 'body', 'IRIZAR').bodyModel, '');
-assert.equal(f.applyChange(bus, 'brand', f.OTRO).model, f.OTRO, 'Marca «Otro» lleva modelo «Otro»');
+assert.equal(f.applyChange(bus, 'brand', f.OTRO).model, '', 'Marca «Otro»: el modelo queda vacío y es opcional (clar. 108)');
+// Modelo opcional cuando la marca no tiene modelos o es «Otro» (clar. 108)
+const remolque = F({ type: 'REMOLQUE - CAJA SECA', brand: 'Great Dane', units: '2' });
+assert.equal(f.modelRequired(remolque), false); assert.deepEqual(f.validateFleet(remolque, today), {}, 'Marca sin modelos: sin modelo es válido');
+assert.deepEqual(f.validateFleet(F({ type: 'REMOLQUE - JAULA', brand: f.OTRO, brandText: 'Fruehauf', units: '1' }), today), {}, 'Marca «Otro»: sin modelo es válido');
+assert.equal(f.validateFleet({ ...bus, model: '' }, today).model, 'Este dato es obligatorio.', 'Con modelos en el catálogo sigue obligatorio');
+assert.equal(f.coincide(remolque, { ...remolque, model: f.OTRO, modelText: '53 pies' }), true, 'Modelo vacío cuenta como posible coincidencia');
+// Orden alfabético (clar. 73) y folios desde 10000
+const vb = f.brandsFor('Servicio pesado'); assert.deepEqual(vb, [...vb].sort((x, y) => x.localeCompare(y, 'es', { sensitivity: 'base', numeric: true })));
+assert.equal(f.nextFolio(f.INITIAL_FLEETS), '10006'); assert.equal(f.typeFamily('MC V - Combustión interna, llanta neumática'), 'Montacargas');
 assert.equal(f.applyChange(bus, 'type', 'Servicio pesado').body, '');
 
 // Coincidencias (clar. 2, 16, 35)
@@ -105,7 +114,7 @@ assert.equal(f.needsResolution(f.reviewConflicts([{ ...drafts[1], justification:
 const saved = f.saveDrafts([{ ...k, tempId: 'S1', justification: '' }, { ...k, units: '0', tempId: 'S2', justification: '' }], f.INITIAL_FLEETS, '529-BASE', 'Pedro', today);
 assert.equal(saved.results[0].ok, true);
 assert.equal(saved.results[1].ok, false);
-assert.equal(saved.results[0].group.id, '00129');
+assert.equal(saved.results[0].group.id, '10006');
 assert.equal(saved.groups.length, f.INITIAL_FLEETS.length + 1);
 
 // Reporte de «Otro» y reasignación (clar. 31, 42, 44)
@@ -114,10 +123,10 @@ const fr = report.find(r => r.field === 'brand' && r.type === 'REMOLQUE - CAJA S
 assert.equal(fr.count, 2, '«Hyundai» y «hyundai » en una fila');
 assert.ok(f.reassignOptions(fr).includes('Hyndai'), 'Se reasigna a la etiqueta de Salesforce');
 const reassigned = f.reassign(f.INITIAL_FLEETS, fr, 'Hyndai', 'Carla', today);
-const g = reassigned.find(x => x.id === '00125');
+const g = reassigned.find(x => x.id === '10002');
 assert.equal(g.brand, 'Hyndai');
 assert.equal(g.originals[0].value, 'Otro · Hyundai');
-assert.equal(g.lastSurvey, f.INITIAL_FLEETS.find(x => x.id === '00125').lastSurvey, 'Reasignar no renueva el levantamiento');
+assert.equal(g.lastSurvey, f.INITIAL_FLEETS.find(x => x.id === '10002').lastSurvey, 'Reasignar no renueva el levantamiento');
 
 // Modificar: solo el asesor renueva el levantamiento (clar. 37)
 const g0 = f.INITIAL_FLEETS[1];

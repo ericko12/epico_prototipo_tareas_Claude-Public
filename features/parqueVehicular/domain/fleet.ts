@@ -66,16 +66,23 @@ export const ADDRESSES: Address[] = [
 // ---------- Catálogo (clar. 23 a 28, 39) ----------
 export const TYPES: string[] = catalog.tipos;
 export const TYPES_WITHOUT_CATALOG: string[] = catalog.sinCatalogo;
-export const MOTORS: string[] = catalog.motores;
+/** Listas en orden alfabético; «Otro» lo agrega la pantalla al final (clar. 73). */
+const alpha = (list: string[] = []) => [...list].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true }));
+export const MOTORS: string[] = alpha(catalog.motores);
 const marcas = catalog.marcas as Record<string, string[]>;
 const carrocerias = catalog.carrocerias as Record<string, string[]>;
 const modelos = catalog.modelos as Record<string, string[]>;
 const modelosCarroceria = catalog.modelosCarroceria as Record<string, string[]>;
 export const hasBody = (type: string) => type.startsWith('Autobús');
-export const brandsFor = (type: string) => marcas[type] || [];
-export const modelsFor = (type: string, brand: string) => brand === OTRO ? [] : modelos[`${type}|${brand}`] || [];
-export const bodiesFor = (type: string) => hasBody(type) ? carrocerias[type] || [] : [];
-export const bodyModelsFor = (type: string, body: string) => body === OTRO ? [] : modelosCarroceria[`${type}|${body}`] || [];
+export const brandsFor = (type: string) => alpha(marcas[type]);
+export const modelsFor = (type: string, brand: string) => brand === OTRO ? [] : alpha(modelos[`${type}|${brand}`]);
+export const bodiesFor = (type: string) => hasBody(type) ? alpha(carrocerias[type]) : [];
+export const bodyModelsFor = (type: string, body: string) => body === OTRO ? [] : alpha(modelosCarroceria[`${type}|${body}`]);
+/** Familia de cada tipo, para agrupar la lista de Tipo con encabezados (clar. 47, como en Test). */
+export const typeFamily = (type: string) => type.startsWith('Autobús') ? 'Autobús' : type.startsWith('Especializado') ? 'Especializado' : type.startsWith('MC ') ? 'Montacargas'
+  : type.startsWith('Motocicletas') ? 'Motocicletas' : type.startsWith('REMOLQUE') ? 'Remolques' : 'Servicio';
+/** El modelo es obligatorio solo si el catálogo ofrece modelos para la marca elegida (clar. 108). */
+export const modelRequired = (form: FleetForm) => !!form.brand && form.brand !== OTRO && modelsFor(form.type, form.brand).length > 0;
 /** Opciones de un campo según lo ya elegido. `undefined` = campo deshabilitado. */
 export function optionsFor(form: FleetForm, field: OtroField): string[] | undefined {
   if (field === 'brand') return form.type ? brandsFor(form.type) : undefined;
@@ -115,11 +122,11 @@ export const norm = (s: string) => s.trim().toLocaleLowerCase('es');
 export const formOf = (g: FleetForm): FleetForm => Object.fromEntries(Object.keys(EMPTY_FORM).map(k => [k, g[k as keyof FleetForm] ?? ''])) as FleetForm;
 
 /** Limpia lo que depende del campo cambiado (clar. 21, 25, 39): Tipo → todo lo demás del catálogo salvo Motor;
- *  Marca → Modelo (si la marca es «Otro», el modelo también); Carrocería → Modelo de carrocería. */
+ *  Marca → Modelo (con marca «Otro» el modelo es opcional, clar. 108); Carrocería → Modelo de carrocería. */
 export function applyChange(form: FleetForm, field: keyof FleetForm, value: string): FleetForm {
   const next: FleetForm = { ...form, [field]: value };
   if (field === 'type') Object.assign(next, { brand: '', brandText: '', model: '', modelText: '', body: '', bodyText: '', bodyModel: '', bodyModelText: '' });
-  if (field === 'brand') Object.assign(next, { model: value === OTRO ? OTRO : '', modelText: '' }, value === OTRO ? {} : { brandText: '' });
+  if (field === 'brand') Object.assign(next, { model: '', modelText: '' }, value === OTRO ? {} : { brandText: '' });
   if (field === 'body') Object.assign(next, { bodyModel: value === OTRO ? OTRO : '', bodyModelText: '' }, value === OTRO ? {} : { bodyText: '' });
   if ((field === 'model' || field === 'bodyModel' || field === 'motor') && value !== OTRO) next[textKey(field)] = '';
   return next;
@@ -127,7 +134,7 @@ export function applyChange(form: FleetForm, field: keyof FleetForm, value: stri
 /** Hay datos dependientes que se perderían al cambiar `field` (para pedir confirmación). */
 export function wouldLose(form: FleetForm, field: keyof FleetForm) {
   if (field === 'type') return !!(form.brand || form.body);
-  if (field === 'brand') return !!form.model && form.model !== OTRO;
+  if (field === 'brand') return !!form.model;
   if (field === 'body') return !!form.bodyModel && form.bodyModel !== OTRO;
   return false;
 }
@@ -158,7 +165,7 @@ export function validateFleet(form: FleetForm, today = new Date()): Errors {
   };
   if (!form.type) e.type = REQUIRED; else if (!TYPES.includes(form.type)) e.type = unavailable('type', form.type);
   pick('brand', optionsFor(form, 'brand'), true);
-  pick('model', optionsFor(form, 'model'), true);
+  pick('model', optionsFor(form, 'model'), modelRequired(form));
   if (hasBody(form.type)) { pick('body', optionsFor(form, 'body'), false); if (form.body) pick('bodyModel', optionsFor(form, 'bodyModel'), false); }
   pick('motor', MOTORS, false);
   const year = today.getFullYear();
@@ -180,7 +187,7 @@ const same = (a: FleetForm, b: FleetForm, f: OtroField) => key(a, f) === key(b, 
 const sameOrEmpty = (a: FleetForm, b: FleetForm, f: OtroField) => !a[f] || !b[f] || same(a, b, f);
 /** Igual tipo, marca y modelo; motor y (en autobús) carrocería iguales o vacíos; años que se cruzan o vacíos. Rangos seguidos no coinciden. */
 export function coincide(a: FleetForm, b: FleetForm) {
-  if (a.type !== b.type || !same(a, b, 'brand') || !same(a, b, 'model') || !sameOrEmpty(a, b, 'motor')) return false;
+  if (a.type !== b.type || !same(a, b, 'brand') || !sameOrEmpty(a, b, 'model') || !sameOrEmpty(a, b, 'motor')) return false;
   if (hasBody(a.type) && (!sameOrEmpty(a, b, 'body') || !sameOrEmpty(a, b, 'bodyModel'))) return false;
   if ((!a.from && !a.to) || (!b.from && !b.to)) return true;
   const af = Number(a.from || a.to), at = Number(a.to || a.from), bf = Number(b.from || b.to), bt = Number(b.to || b.from);
@@ -194,7 +201,8 @@ export function reviewConflicts(drafts: Draft[], saved: Fleet[]): Conflict[] {
 export const needsResolution = (c: Conflict) => (c.saved.length > 0 || c.session.length > 0) && !c.draft.justification.trim();
 
 // ---------- Guardado y folio (clar. 1, 8, 15, 41) ----------
-export const nextFolio = (groups: Fleet[]) => String(Math.max(124, ...groups.map(g => Number(g.id) || 0)) + 1).padStart(5, '0');
+/** Folios consecutivos desde 10000, como en el ambiente de pruebas. */
+export const nextFolio = (groups: Fleet[]) => String(Math.max(9999, ...groups.map(g => Number(g.id) || 0)) + 1);
 export type SaveResult = { draft: Draft; ok: true; group: Fleet } | { draft: Draft; ok: false; reason: string };
 export function saveDrafts(drafts: Draft[], groups: Fleet[], addressId: string, by: string, now = new Date()): { results: SaveResult[]; groups: Fleet[] } {
   let all = [...groups];
@@ -261,13 +269,13 @@ export function reassign(groups: Fleet[], row: OtroRow, value: string, by: strin
 const stamp = '2026-10-20T12:00:00.000Z';
 const sample = (f: Partial<FleetForm>, extra: Partial<Fleet>): Fleet => ({ ...EMPTY_FORM, ...f, id: '', addressId: '', justification: '', originals: [], createdBy: 'Pedro (vendedor 42)', createdAt: stamp, updatedAt: stamp, lastSurvey: stamp, editReason: '', ...extra });
 export const INITIAL_FLEETS: Fleet[] = [
-  sample({ type: 'Servicio pesado', brand: 'FREIGHTLINER', model: OTRO, modelText: 'COLUMBIA', motor: 'Detroit DD13', from: '2010', to: '2018', units: '25' }, { id: '00123', addressId: '529-D1' }),
-  sample({ type: 'Servicio pesado', brand: 'VOLVO', model: 'VNL 670', motor: 'D13', from: '2019', to: '2022', units: '10' }, { id: '00124', addressId: '529-D1' }),
+  sample({ type: 'Servicio pesado', brand: 'FREIGHTLINER', model: OTRO, modelText: 'COLUMBIA', motor: 'Detroit DD13', from: '2010', to: '2018', units: '25' }, { id: '10000', addressId: '529-D1' }),
+  sample({ type: 'Servicio pesado', brand: 'VOLVO', model: 'VNL 670', motor: 'D13', from: '2019', to: '2022', units: '10' }, { id: '10001', addressId: '529-D1' }),
   // El asesor escribió «Hyundai» porque en la lista de Salesforce aparece como «Hyndai»: caso para reasignar desde el reporte.
-  sample({ type: 'REMOLQUE - CAJA SECA', brand: OTRO, brandText: 'Hyundai', model: OTRO, modelText: 'Caja seca 53 pies', units: '6' }, { id: '00125', addressId: '529-D1' }),
-  sample({ type: 'Autobús- Transporte foráneo o de turismo', brand: 'VOLVO', model: 'B11R', body: 'MARCOPOLO', bodyModel: 'PARADISO G8 1200', motor: 'D11', from: '2020', to: '2023', units: '8' }, { id: '00126', addressId: '529-MTY', createdBy: 'Ana (vendedora 53)' }),
-  sample({ type: 'REMOLQUE - CAJA SECA', brand: OTRO, brandText: 'hyundai ', model: OTRO, modelText: 'Caja seca', units: '4' }, { id: '00127', addressId: '529-MTY', createdBy: 'Ana (vendedora 53)' }),
-  sample({ type: 'REMOLQUE - JAULA', brand: OTRO, brandText: 'Fruehauf', model: OTRO, modelText: 'Jaula ganadera', units: '3' }, { id: '00128', addressId: '529-MTY', createdBy: 'Ana (vendedora 53)' }),
+  sample({ type: 'REMOLQUE - CAJA SECA', brand: OTRO, brandText: 'Hyundai', model: OTRO, modelText: 'Caja seca 53 pies', units: '6' }, { id: '10002', addressId: '529-D1' }),
+  sample({ type: 'Autobús- Transporte foráneo o de turismo', brand: 'VOLVO', model: 'B11R', body: 'MARCOPOLO', bodyModel: 'PARADISO G8 1200', motor: 'D11', from: '2020', to: '2023', units: '8' }, { id: '10003', addressId: '529-MTY', createdBy: 'Ana (vendedora 53)' }),
+  sample({ type: 'REMOLQUE - CAJA SECA', brand: OTRO, brandText: 'hyundai ', model: OTRO, modelText: 'Caja seca', units: '4' }, { id: '10004', addressId: '529-MTY', createdBy: 'Ana (vendedora 53)' }),
+  sample({ type: 'REMOLQUE - JAULA', brand: OTRO, brandText: 'Fruehauf', model: OTRO, modelText: 'Jaula ganadera', units: '3' }, { id: '10005', addressId: '529-MTY', createdBy: 'Ana (vendedora 53)' }),
 ];
 export function validStoredFleets(value: unknown): value is Fleet[] {
   return Array.isArray(value) && value.every(row => row && typeof row === 'object'
