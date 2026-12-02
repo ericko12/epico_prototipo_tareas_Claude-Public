@@ -2,41 +2,41 @@
 
 Repositorio y publicación: `epico_prototipo_tareas_Claude-Public` → https://ericko12.github.io/epico_prototipo_tareas_Claude-Public/Modulo/clientes/
 
-**Versión del 20-nov-2026**, alineada con la spec SDD del cambio `2026-11-19-contactos-por-direccion` (SPEC-F2-006) del repositorio `epico/epico-movil`, rama `release/1.0.0-contactos-por-direccion`. Las referencias «clar. N» son las filas de su `clarifications.md`. La spec todavía no tiene gate P.
+**Versión del 2-dic-2026 (escritorio)**, alineada con la spec SDD de `epico/epico-movil`, rama `spec-f1/1.0.0-contactos-por-direccion`: cambio 1 `2026-11-19-contactos-por-direccion` y cambio 2 `2026-11-20-contactos-persona-y-migracion`, los dos con gate P. «clar. N» son filas de `clarifications.md` del cambio 1; «clar. C2-N», del cambio 2. **Si el prototipo y la spec no coinciden, manda la spec.** Esta carpeta también vive como `mockup/` en esa rama.
 
 ## Recorrido
 
-1. Clientes → buscar **529** → TRANSPORTES DEMO OCCIDENTE → Información general → Direcciones → «Contactos (n)» de una dirección.
-2. En la ficha del cliente, el botón **CONTACTO: 1 - TRANSPORTES DEMO OCCIDENTE ▾** abre los contactos del cliente (alta desde el cliente).
+1. Clientes → buscar **529** → TRANSPORTES DEMO OCCIDENTE → Información general → Direcciones → «Contactos (n)» en la columna de acciones de una dirección.
+2. En la ficha del cliente, el botón **CONTACTO: 1 - TRANSPORTES DEMO OCCIDENTE ▾** abre los contactos del cliente.
 
-**Versión móvil:** https://ericko12.github.io/epico_prototipo_tareas_Claude-Public/diagnostico-mobile.html?clientId=305 → cliente **305** → Información general → Direcciones → «Contactos (n)». El botón «Editar» del encabezado CONTACTO abre los contactos del cliente. Usa las mismas reglas en `public/contactos-mobile.js` y guarda en `epico-mobile-contactos-v1`.
-
-El panel morado **«SIMULACIÓN · no es parte del producto»** permite cambiar entre «Puede editar contactos» y «Solo consulta», simular que Logística inactiva la dirección y restaurar los ejemplos.
+El panel morado **«SIMULACIÓN · no es parte del producto»** cambia el permiso entre «Puede editar contactos», «Solo consulta» y «Crédito o campañas, sin cartera»; simula que Logística inactiva la dirección; muestra las últimas entradas de auditoría y restaura los ejemplos.
 
 ## Qué cubre
 
-- **Contactos de la dirección:** primero quien «Decide la compra» y después por nombre, sin buscador, filtros ni paginación (clar. 12). Cada tarjeta muestra área, teléfonos con extensión, correos y «También en» las otras direcciones.
-- **Sin dirección asociada:** los contactos del cliente que no tienen ninguna dirección, aparte y sin presentarlos como error. Desde ahí se asocian a la dirección, sin confirmación (clar. 15).
-- **En otras direcciones del cliente:** un contacto puede estar en varias direcciones, y su área, decisor, teléfonos y correos son los mismos en todas (clar. 3 y 5).
-- **Alta desde la dirección:** formulario basado en el de Épico (CLIENTE fijo, NOMBRE, filas TELÉFONO / EXT. / CORREO con «Agregar teléfono o correo», Cerrar y Guardar), con la DIRECCIÓN como contexto y dos campos nuevos: **Área de contacto** (lista, obligatoria) y **Decide la compra** (clar. 2, 11, 18).
-- **Alta desde el cliente:** mismo formulario; el contacto queda «Sin dirección asociada» (clar. 10).
-- **Validación como hoy:** Nombre, Teléfono y Correo obligatorios en la primera fila, 10 dígitos por teléfono y extensión opcional de hasta 5 dígitos, habilitada al tener 10 (clar. 6 y 16). Cerrar con cambios pide confirmación, como «Cerrar creación» en Épico.
-- **Contactos heredados:** se consultan con el faltante señalado («Área: falta», «Correo: falta») y lo piden al editar (clar. 6, 11). El registro «COMPRAS» muestra el caso de un contacto que es un área (clar. 19).
-- **Inactivar vínculo:** motivo de la lista («Ya no trabaja ahí», «Cambió de dirección», «Dato capturado por error», «Otro» con texto). El contacto sigue en el cliente y en sus otras direcciones. Volver a asociarlo crea otro periodo en el histórico (clar. 13 y 14).
-- **Eliminar contacto** (acción vigente de Épico): solo desde los contactos del cliente, con confirmación y sin motivo. El principal (Patricia Núñez en los ejemplos) no tiene la acción. El contacto sale del cliente y de sus direcciones, y sus vínculos quedan en el histórico con «Contacto eliminado» (clar. 27 a 30).
-- **Dirección inactiva:** sus vínculos pasan al histórico con el motivo «Dirección inactiva» y no se puede agregar ni asociar. Quien no tenía otra dirección queda «Sin dirección asociada» (clar. 8).
+**Cambio 1**
+- **Contactos de la dirección:** primero quien «Decide la compra» y después por nombre, sin buscador, filtros ni paginación (clar. 12). «Sin dirección asociada» aparte. Histórico aparte, del más reciente al más antiguo, con «Esta dirección no tiene contactos en su histórico.» si está vacío.
+- **Asociar a esta dirección:** abre un buscador por nombre, sin distinguir mayúsculas ni acentos, entre los contactos del cliente que no están en la dirección, con dónde está cada uno; asocia sin confirmación. «Todos los contactos del cliente ya están en esta dirección.» y «No encontramos contactos con «…».» (clar. 15, 40, 45).
+- **Formulario:** el de Epico (CLIENTE fijo, NOMBRE hasta 50, GRUPO al dar de alta, filas TELÉFONO / EXT. / CORREO), más DIRECCIÓN como contexto, **Área de contacto** obligatoria y **Decide la compra**. Cada fila exige teléfono de 10 dígitos y correo; la extensión, hasta 5 (clar. 6, 11, 16, 38, 43, 45).
+- **Grupo:** se elige al dar de alta del catálogo del vendedor y después se ve de solo lectura (clar. 43).
+- **Lista del cliente:** principal, luego quienes deciden la compra, luego los demás (clar. 40). Alta desde el cliente sin dirección (clar. 10). Eliminar solo aquí, nunca el principal (clar. 27 a 30).
+- **Contactos heredados:** «Área: falta», «Correo: falta» y «Teléfono de 10 dígitos: falta» (Mario Esquivel, 8 dígitos); se consultan y lo piden al editar.
+- **Inactivar asociación:** motivo de la lista; «Otro» pide texto de hasta 200; sin motivo, «Confirmar» deshabilitado (clar. 13, 40).
+- **Dirección inactiva:** sus asociaciones pasan al histórico; si el cliente se queda sin direcciones activas, la lista del cliente lo dice y abre el histórico de cada dirección inactiva (clar. 8, 46).
+
+**Cambio 2**
+- **Aviso de coincidencias:** al dar de alta, si el teléfono o el correo ya existen en el cliente, aparece en el formulario con «Usar este contacto» (desde la dirección lo asocia; desde el cliente lo abre) y «Crear de todos modos», que pide motivo de hasta 200 (clar. C2-2 a C2-5, C2-19). Prueba: teléfono 3312345678.
+- **Crédito o campañas:** ven nombre, teléfonos con extensión, correos, área y decisor de cualquier cliente, sin Grupo ni acciones; «Ver detalle» en la lista del cliente. Cada consulta (cliente, dirección y detalle) queda en la auditoría (clar. C2-7, C2-16, C2-18, C2-23).
 
 ## No incluido
 
-- Búsqueda de coincidencias, contacto compartido entre clientes, alcance local/central, entrega a Crédito y campañas, migración de Salesforce: cambio `2026-11-20-contactos-persona-y-migracion`.
-- Asociación masiva al arranque (clar. 9): el cliente 529 tiene tres direcciones, así que no aplica. Las reglas están en el dominio, no en pantalla.
-- El alcance por cartera (clar. 17) no se simula: la lista de direcciones sigue el selector de rol de Parque vehicular.
+- Alta de Cliente nuevo y de Premia Experto: no hay pantalla de alta de clientes en el prototipo.
+- Asociación inicial al arranque, migración desde Salesforce: sin pantalla; las reglas están en la spec.
+- **Versión móvil** (`diagnostico-mobile.html`, cliente 305): sigue en la versión del 20-nov, sin lo anterior.
 
-Los datos se guardan en el navegador (`epico-tareas-contactos-v1`). «Restaurar ejemplos» vuelve a los datos iniciales; úsalo si probaste antes del 20-nov, porque los datos guardados entonces no marcan al contacto principal.
+Los datos se guardan en el navegador (`epico-tareas-contactos-v2`). «Restaurar ejemplos» vuelve a los datos iniciales.
 
 ## Verificación
 
-- `node tests/contactos.test.cjs`: 20 verificaciones de las reglas (vista por dirección, faltantes, obligatorios, alta, asociación sin duplicar, varias direcciones, inactivación, nuevo periodo, dirección inactiva y eliminación).
-- `npx tsc --noEmit` y `next build` sin errores.
-- Recorrido en el navegador: escritorio y 320 px, sin desborde horizontal de la página y sin errores en consola.
-- Versión móvil (cliente 305) recorrida a 320 px: asociar, alta con validación, inactivar con «Otro», dirección inactiva, contactos desde el encabezado y alta desde el cliente. Los demás clientes conservan su diálogo de contacto y Parque vehicular sigue igual.
+- `node tests/contactos.test.cjs`: 25 verificaciones de las reglas.
+- `tsc --noEmit` y `next build` sin errores.
+- Recorrido en el navegador: asociar con buscador, aviso de coincidencias con motivo, inactivar, vista de Crédito con auditoría, orden de la lista del cliente y cliente sin direcciones activas; sin errores en consola.

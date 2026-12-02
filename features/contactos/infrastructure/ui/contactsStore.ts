@@ -5,7 +5,7 @@ import { INITIAL_STATE, validState } from '../../domain/contactos';
 import type { ContactsState } from '../../domain/contactos';
 
 /** Estado compartido entre la ficha del cliente y la pantalla de contactos de cada dirección. */
-export const STORAGE_KEY = 'epico-tareas-contactos-v1';
+export const STORAGE_KEY = 'epico-tareas-contactos-v2';
 
 let state: ContactsState = INITIAL_STATE;
 let loaded = false;
