@@ -45,6 +45,8 @@ export type ContactsState = { contacts: Contact[]; associations: Association[]; 
 export const AREAS = ['Administración', 'Compras', 'Contabilidad', 'Gerencia', 'Recepción'];
 /** Catálogo de Grupos del vendedor en sesión (dato de ejemplo; hoy se pide por cliente–vendedor). */
 export const GROUPS = ['Flotilla Norte', 'Compras corporativas', 'Talleres aliados'];
+/** Vendedor de la fila cliente–vendedor por la que se entró al Cliente: decide el catálogo de Grupos (clar. 52 y 53). Simulado. */
+export const ROW_SELLER = 'LUIS GALVÁN';
 export const REASONS = ['Ya no trabaja ahí', 'Cambió de dirección', 'Dato capturado por error', 'Otro'];
 export const SYSTEM_REASON = 'Dirección inactiva';
 export const DELETED_REASON = 'Contacto eliminado';

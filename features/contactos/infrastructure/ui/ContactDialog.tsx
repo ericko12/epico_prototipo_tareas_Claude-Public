@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, IconButton, MenuItem, Stack, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { AddOutlined, DeleteOutline } from '@mui/icons-material';
-import { AREAS, CREATE_REASON_MAX, DECIDES_LABEL, GROUPS, MSG, NAME_MAX, activeFor, coincidences, hasErrors, missing, validate } from '../../domain/contactos';
+import { ROW_SELLER, AREAS, CREATE_REASON_MAX, DECIDES_LABEL, GROUPS, MSG, NAME_MAX, activeFor, coincidences, hasErrors, missing, validate } from '../../domain/contactos';
 import type { Contact, FormErrors, Phone } from '../../domain/contactos';
 import { useContacts } from './contactsStore';
 
@@ -75,7 +75,7 @@ export default function ContactDialog({ open, customerId, customerName, addressL
             <MenuItem value="">SELECCIONE UN GRUPO</MenuItem>
             {GROUPS.map(g => <MenuItem key={g} value={g}>{g}</MenuItem>)}
           </TextField>
-          <FormHelperText>Del catálogo de grupos del vendedor, como hoy. Después del alta solo se consulta.</FormHelperText>
+          <FormHelperText>Grupos de {ROW_SELLER}, el vendedor de la fila por la que entraste al cliente (clar. 52 y 53). Después del alta solo se consulta.</FormHelperText>
         </Box>}
 
         <Stack spacing={2} sx={{ mt: 2 }}>
@@ -124,7 +124,7 @@ export default function ContactDialog({ open, customerId, customerName, addressL
               <MenuItem value="" disabled>Selecciona una opción</MenuItem>
               {AREAS.map(a => <MenuItem key={a} value={a}>{a}</MenuItem>)}
             </TextField>
-            <FormHelperText error={!!errors.area}>{errors.area ?? 'Sirve para que otras áreas, como Crédito, sepan a quién dirigirse.'}</FormHelperText>
+            <FormHelperText error={!!errors.area}>{MSG.areaMissing}</FormHelperText>
           </Box>
           <Box sx={{ pt: { md: 3 } }}>
             <FormControlLabel control={<Checkbox checked={form.decides} onChange={e => setForm(f => ({ ...f, decides: e.target.checked }))} />} label={DECIDES_LABEL} />
