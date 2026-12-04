@@ -3,9 +3,13 @@
 import { useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
 import { OTHER_REASON_MAX, REASONS } from '../../domain/contactos';
-import { CloseX, deleteCancelSx, deleteOkSx, dialogTitleSx } from './epicoUi';
+import { CloseX, closeBtnSx, dialogTitleSx, saveBtnSx } from './epicoUi';
 
-/** «Inactivar asociación» (UX-VIEW-05): qué termina, qué permanece y motivo de la lista; sin motivo, «Confirmar» deshabilitado (clar. 13, 40). */
+/**
+ * «Inactivar asociación» (UX-VIEW-05): qué termina, qué permanece y motivo de la lista; sin motivo,
+ * «Confirmar» deshabilitado (clar. 13, 40). Botones de ModalGeneric, como en el diseño de Arquitectura
+ * (G5): «Cancelar» gris y «Confirmar» azul; no es ModalDelete, porque inactivar no borra.
+ */
 export default function InactivateDialog({ open, contactName, addressLabel, otherAddresses, onClose, onConfirm }: {
   open: boolean; contactName: string; addressLabel: string; otherAddresses: string[];
   onClose: () => void; onConfirm: (reason: string) => void;
@@ -27,8 +31,8 @@ export default function InactivateDialog({ open, contactName, addressLabel, othe
       {reason === 'Otro' && <TextField fullWidth size="small" label="Escribe el motivo" required multiline minRows={2} value={other} onChange={e => setOther(e.target.value.slice(0, OTHER_REASON_MAX))} helperText={`${other.length}/${OTHER_REASON_MAX}`} sx={{ mt: 2 }} />}
     </DialogContent>
     <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-      <Button variant="outlined" onClick={onClose} sx={deleteCancelSx}>Cancelar</Button>
-      <Button variant="contained" disabled={!ready} onClick={() => onConfirm(reason === 'Otro' ? `Otro: ${other.trim()}` : reason)} sx={deleteOkSx}>Confirmar</Button>
+      <Button variant="outlined" onClick={onClose} sx={closeBtnSx}>Cancelar</Button>
+      <Button variant="contained" disabled={!ready} onClick={() => onConfirm(reason === 'Otro' ? `Otro: ${other.trim()}` : reason)} sx={saveBtnSx}>Confirmar</Button>
     </DialogActions>
   </Dialog>;
 }

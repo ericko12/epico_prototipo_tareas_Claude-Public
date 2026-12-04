@@ -9,7 +9,7 @@ import type { Contact } from '../../domain/contactos';
 /**
  * Tarjeta de un Contacto: nombre, área, decisor, Grupo (salvo para Crédito y campañas), canales y
  * faltantes del heredado. Tarjeta con borde y 8 px de esquina como las de AddressesCards; chips de
- * 4 px como los de Epico. El principal lleva el morado de la paleta (ColorPurple), que no choca con
+ * 4 px como los de Epico. El principal del Cliente lleva el morado de la paleta (ColorPurple), que no choca con
  * el azul de «Decide la compra».
  */
 export default function ContactCard({ c, otherAddresses = [], showGroup = true, children }: {
@@ -30,7 +30,6 @@ export default function ContactCard({ c, otherAddresses = [], showGroup = true, 
       </Box>
     </Stack>
     <Stack spacing={.5} sx={{ mt: 1.25, pl: { sm: 3.5 } }}>
-      {c.principal && <Typography variant="body2" sx={{ color: EPICO.gray }}>Epico lo usa para llenar el correo en cotizaciones, estado de cuenta y ligas de pago.</Typography>}
       {showGroup && c.group && <Typography variant="body2" sx={{ color: EPICO.gray }}>GRUPO: {c.group}</Typography>}
       {c.rows.map((r, i) => <Stack key={i} direction={{ xs: 'column', sm: 'row' }} columnGap={2} rowGap={.25} sx={{ minWidth: 0 }}>
         {r.number && <Typography variant="body2" component="a" href={`tel:${r.number}`} sx={link}><Phone sx={{ fontSize: 16, color: EPICO.gray }} />{r.number}{r.ext && ` ext. ${r.ext}`}</Typography>}

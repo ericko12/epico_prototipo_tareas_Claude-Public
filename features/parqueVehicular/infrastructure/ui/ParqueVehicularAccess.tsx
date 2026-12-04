@@ -53,19 +53,20 @@ export default function ParqueVehicularAccess({ clientId, onCreateTask }: { clie
     <Typography component="h2" variant="subtitle1" sx={{ mb: 2 }}>DIRECCIONES</Typography>
     <TextField size="small" placeholder="Buscar dirección..." inputProps={{ 'aria-label': 'Buscar dirección del parque vehicular' }} value={query} onChange={e => setQuery(e.target.value)} sx={{ width: { xs: '100%', sm: 350 }, mb: 2 }} InputProps={{ startAdornment: <InputAdornment position="start"><Search /></InputAdornment> }} />
     {editNotice && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setEditNotice('')}>{editNotice}</Alert>}
-    <Stack spacing={2}>{filtered.map(a => <Box key={a.id} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 220px 160px 136px' }, gap: 2, alignItems: 'start' }}>
+    <Stack spacing={2}>{filtered.map(a => <Box key={a.id} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 220px 160px 176px' }, gap: 2, alignItems: 'start' }}>
       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
         <Stack direction="row" spacing={1}><LocalShippingOutlined fontSize="small" /><Typography fontWeight={600}>{a.label}</Typography></Stack>
         <Typography sx={{ mt: .5, overflowWrap: 'anywhere' }}>{a.street}</Typography>
       </Paper>
       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}><Typography variant="body2">FORMA DE ENVÍO</Typography><Typography sx={{ mt: .5 }}>{a.shipping}</Typography></Paper>
       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}><Stack direction="row" spacing={1}><QrCode2 fontSize="small" /><Typography>QR</Typography></Stack><Typography color={a.qr ? 'success.main' : 'error.main'}>{a.qr ? 'Activado' : 'Desactivado'}</Typography></Paper>
-      {/* Acciones de la Dirección. Escritorio: una fila de íconos con tooltip (IconButton + Tooltip, como
-          en Epico) y el número de contactos como Badge, centrada en la altura de la tarjeta; cada ícono
-          ocupa siempre el mismo lugar, así que la fiscal deja vacío el de «Editar». Celular (< 900 px):
-          sin tooltip táctil, las acciones conservan su texto, a lo ancho y de 44 px (Patrones-Movil). */}
+      {/* Acciones de la Dirección. Escritorio: «Editar» igual que en Epico (texto con el lápiz al final,
+          AddressesCards) y, a su lado, Parque vehicular y Contactos como íconos con tooltip; Contactos lleva
+          su número como Badge. Fila centrada en la altura de la tarjeta; la fiscal no tiene «Editar» y deja
+          su lugar vacío para que los íconos queden en la misma columna. Celular (< 900 px): sin tooltip
+          táctil, las acciones conservan su texto, a lo ancho y de 44 px (Patrones-Movil). */}
       <Stack direction="row" spacing={.5} justifyContent="flex-end" alignItems="center" sx={{ display: { xs: 'none', md: 'flex' }, alignSelf: 'center' }}>
-        {a.fiscal ? <Box sx={{ width: 40 }} aria-hidden /> : <Tooltip title="Editar dirección" arrow><IconButton onClick={() => editAddress(a.label)} aria-label={`Editar ${a.label}`} sx={iconBtnSx}><Edit /></IconButton></Tooltip>}
+        {a.fiscal ? <Box sx={{ width: 72 }} aria-hidden /> : <Button size="small" sx={{ ...actionSx, minWidth: 72, justifyContent: 'flex-end' }} endIcon={<Edit sx={actionIcon} />} onClick={() => editAddress(a.label)} aria-label={`Editar ${a.label}`}>Editar</Button>}
         <Tooltip title="Parque vehicular" arrow><IconButton onClick={() => setAddressId(a.id)} aria-label={`Parque vehicular de ${a.label}`} sx={iconBtnSx}><LocalShipping /></IconButton></Tooltip>
         <Tooltip title={`Contactos de la dirección (${contactsHere(a.id)})`} arrow><IconButton onClick={() => setContactsAddressId(a.id)} aria-label={`Contactos de ${a.label}: ${contactsHere(a.id)}`} sx={iconBtnSx}>
           <Badge badgeContent={contactsHere(a.id)} showZero color="primary" sx={{ '& .MuiBadge-badge': { fontSize: 11, height: 18, minWidth: 18 } }}><ContactPhone /></Badge>
