@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Snackbar, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
-import { Add, DeleteOutline, EditOutlined, ExpandLess, ExpandMore, VisibilityOutlined } from '@mui/icons-material';
+import { AddOutlined, Delete, Edit, ExpandLess, ExpandMore, Visibility } from '@mui/icons-material';
+import { CloseX, actionIconSx, actionSx, closeBtnSx, deleteCancelSx, deleteOkSx, dialogTitleSx, EPICO } from './epicoUi';
 import { MSG, activeFor, auditConsult, canDelete, createContact, customerContacts, deleteContact, isActive, sortClientList, updateContact } from '../../domain/contactos';
 import type { Contact } from '../../domain/contactos';
 import { fmtDate, fmtDateTime, setContactsState, useContacts } from './contactsStore';
@@ -37,21 +38,22 @@ export default function ContactosClienteDialog({ open, customerId, customerName,
 
   return <>
     <Dialog open={open} onClose={onClose} fullScreen={fullScreen} maxWidth="md" fullWidth aria-labelledby="client-contacts-title">
-      <DialogTitle id="client-contacts-title" sx={{ textTransform: 'uppercase', fontWeight: 700 }}>Contactos del cliente</DialogTitle>
+      <DialogTitle id="client-contacts-title" sx={dialogTitleSx}>Contactos del cliente</DialogTitle>
+      <CloseX onClick={onClose} />
       <DialogContent dividers>
         <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1} sx={{ mb: 2 }}>
           <Box sx={{ minWidth: 0 }}><Typography variant="body2" color="text.secondary" fontWeight={600}>CLIENTE</Typography><Typography fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>{customerName}</Typography></Box>
-          {canEdit && <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog({})} sx={{ minHeight: 44, alignSelf: { sm: 'center' } }}>Nuevo contacto</Button>}
+          {canEdit && <Button variant="outlined" endIcon={<AddOutlined />} onClick={() => setDialog({})} sx={{ minHeight: 44, alignSelf: { sm: 'center' }, borderRadius: '4px', textTransform: 'none', fontSize: 16, fontWeight: 500, color: EPICO.black, '& .MuiButton-endIcon': { color: EPICO.primary } }}>Crear Contacto</Button>}
         </Stack>
         {credit && <Alert severity="info" sx={{ mb: 2 }}>Consulta para Crédito y campañas: sin edición y sin Grupo. Cada consulta queda registrada.</Alert>}
         {noActive && <Alert severity="warning" sx={{ mb: 2 }}>{MSG.noActiveAddresses}</Alert>}
         <Stack spacing={1.25}>{list.map((c, i) => {
           const at = where(c);
           return <ContactCard key={c.id} c={{ ...c, name: `${i + 1} - ${c.name}` }} showGroup={!credit}>
-            <Typography variant="body2" color="text.secondary" sx={{ width: '100%' }}>{at.length ? `Direcciones: ${at.join(', ')}` : 'Sin dirección asociada'}</Typography>
-            {credit && <Button size="small" variant="outlined" startIcon={<VisibilityOutlined />} onClick={() => { setDetail(c); setContactsState(s => auditConsult(s, `Detalle de ${c.name}`)); }} sx={{ minHeight: 40 }}>Ver detalle</Button>}
-            {canEdit && <Button size="small" variant="outlined" startIcon={<EditOutlined />} onClick={() => setDialog({ contact: c })} sx={{ minHeight: 40 }}>Editar</Button>}
-            {canEdit && canDelete(c) && <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={() => setToDelete(c)} sx={{ minHeight: 40 }} aria-label={`Eliminar a ${c.name}`}>Eliminar</Button>}
+            <Typography variant="body2" sx={{ width: '100%', color: EPICO.gray, mb: .25 }}>{at.length ? `Direcciones: ${at.join(', ')}` : 'Sin dirección asociada'}</Typography>
+            {credit && <Button size="small" endIcon={<Visibility sx={actionIconSx} />} onClick={() => { setDetail(c); setContactsState(s => auditConsult(s, `Detalle de ${c.name}`)); }} sx={actionSx}>Ver detalle</Button>}
+            {canEdit && <Button size="small" endIcon={<Edit sx={actionIconSx} />} onClick={() => setDialog({ contact: c })} sx={actionSx}>Editar</Button>}
+            {canEdit && canDelete(c) && <Button size="small" endIcon={<Delete sx={{ color: EPICO.darkBlue }} />} onClick={() => setToDelete(c)} sx={actionSx} aria-label={`Eliminar a ${c.name}`}>Eliminar</Button>}
           </ContactCard>;
         })}</Stack>
         {noActive && <Box sx={{ mt: 3 }}>
@@ -68,26 +70,28 @@ export default function ContactosClienteDialog({ open, customerId, customerName,
           })}</Stack>
         </Box>}
       </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}><Button variant="outlined" onClick={onClose} sx={{ minHeight: 44 }}>Cerrar</Button></DialogActions>
+      <DialogActions sx={{ px: 3, py: 2 }}><Button variant="outlined" onClick={onClose} sx={closeBtnSx}>Cerrar</Button></DialogActions>
     </Dialog>
     {dialog && <ContactDialog key={dialog.contact?.id ?? 'new'} open customerId={customerId} customerName={customerName} addressLabels={labels} contact={dialog.contact}
       onClose={() => setDialog(null)}
       onUseExisting={c => { setDialog({ contact: c }); }}
       onSave={(form, reason) => { setContactsState(s => dialog.contact ? updateContact(s, dialog.contact.id, form) : createContact(s, customerId, form, undefined, reason)); setNotice(dialog.contact ? 'Contacto actualizado.' : 'Contacto agregado al cliente, sin dirección asociada.'); setDialog(null); }} />}
     <Dialog open={!!detail} onClose={() => setDetail(null)} maxWidth="sm" fullWidth aria-labelledby="detail-title">
-      <DialogTitle id="detail-title" sx={{ textTransform: 'uppercase', fontWeight: 700 }}>Detalle del contacto</DialogTitle>
+      <DialogTitle id="detail-title" sx={dialogTitleSx}>Detalle del contacto</DialogTitle>
+      <CloseX onClick={() => setDetail(null)} />
       <DialogContent dividers>{detail && <ContactCard c={detail} showGroup={false} otherAddresses={where(detail)} />}</DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}><Button variant="outlined" onClick={() => setDetail(null)} sx={{ minHeight: 44 }}>Cerrar</Button></DialogActions>
+      <DialogActions sx={{ px: 3, py: 2 }}><Button variant="outlined" onClick={() => setDetail(null)} sx={closeBtnSx}>Cerrar</Button></DialogActions>
     </Dialog>
     <Dialog open={!!toDelete} onClose={() => setToDelete(null)} maxWidth="xs" fullWidth aria-labelledby="delete-contact-title">
-      <DialogTitle id="delete-contact-title" sx={{ textTransform: 'uppercase', fontWeight: 700 }}>Eliminar contacto</DialogTitle>
+      <DialogTitle id="delete-contact-title" sx={dialogTitleSx}>Eliminar contacto</DialogTitle>
+      <CloseX onClick={() => setToDelete(null)} />
       <DialogContent dividers>
         <Typography><b>{toDelete?.name}</b> dejará de aparecer en el cliente{toDelete && where(toDelete).length ? ` y en ${where(toDelete).join(', ')}` : ''}.</Typography>
         {toDelete && where(toDelete).length > 0 && <Typography color="text.secondary" sx={{ mt: 1 }}>Sus asociaciones quedan en el histórico de cada dirección con el motivo «Contacto eliminado».</Typography>}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-        <Button variant="outlined" onClick={() => setToDelete(null)} sx={{ minHeight: 44 }}>Cancelar</Button>
-        <Button variant="contained" color="error" onClick={() => { setContactsState(s => deleteContact(s, toDelete!.id)); setNotice('Contacto eliminado.'); setToDelete(null); }} sx={{ minHeight: 44 }}>Eliminar</Button>
+        <Button variant="outlined" onClick={() => setToDelete(null)} sx={deleteCancelSx}>Cancelar</Button>
+        <Button variant="contained" onClick={() => { setContactsState(s => deleteContact(s, toDelete!.id)); setNotice('Contacto eliminado.'); setToDelete(null); }} sx={deleteOkSx}>Eliminar</Button>
       </DialogActions>
     </Dialog>
     <Snackbar open={!!notice} autoHideDuration={4000} onClose={() => setNotice('')} message={notice} />

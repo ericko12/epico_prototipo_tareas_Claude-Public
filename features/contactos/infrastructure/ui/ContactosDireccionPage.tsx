@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, Collapse, MenuItem, Paper, Snackbar, Stack, TextField, Typography } from '@mui/material';
-import { Add, ArrowBack, EditOutlined, ExpandLess, ExpandMore, LinkOff, LocationOn, PlaylistAdd } from '@mui/icons-material';
+import { Alert, Box, Button, Collapse, MenuItem, Paper, Snackbar, Stack, TextField, Typography } from '@mui/material';
+import { Add, ArrowBack, Edit, ExpandLess, ExpandMore, LinkOff, LocationOn, PlaylistAdd } from '@mui/icons-material';
+import { EpicoChip, actionIconSx, actionSx } from './epicoUi';
 import { MSG, activeFor, addressView, associate, auditConsult, createContact, inactivate, inactivateAddress, reactivateAddress, updateContact } from '../../domain/contactos';
 import type { Contact, SimRole } from '../../domain/contactos';
 import { contactsStorageAvailable, fmtDate, fmtDateTime, resetContacts, setContactsState, useContacts } from './contactsStore';
@@ -70,7 +71,7 @@ export default function ContactosDireccionPage({ customerId, customerName, addre
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" color="text.secondary">{customerName}</Typography>
           <Stack direction="row" spacing={1} alignItems="center"><LocationOn fontSize="small" /><Typography fontWeight={700}>{address.label}</Typography>
-            <Chip size="small" label={inactive ? 'Inactiva' : 'Activa'} color={inactive ? 'default' : 'success'} variant="outlined" /></Stack>
+            <EpicoChip label={inactive ? 'Inactiva' : 'Activa'} tone={inactive ? 'neutral' : 'success'} /></Stack>
           <Typography variant="body2" sx={{ mt: .5, overflowWrap: 'anywhere' }}>{address.street}</Typography>
         </Box>
         {canEdit && <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ flexShrink: 0 }}>
@@ -85,8 +86,8 @@ export default function ContactosDireccionPage({ customerId, customerName, addre
     <Typography component="h2" variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>CONTACTOS DE ESTA DIRECCIÓN ({here.length})</Typography>
     {here.length ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0,1fr))' }, gap: 1.5, mb: 3 }}>
       {here.map(c => <ContactCard key={c.id} c={c} otherAddresses={others(c)} showGroup={!credit}>
-        {canEdit && <><Button size="small" variant="outlined" startIcon={<EditOutlined />} sx={{ minHeight: 40 }} onClick={() => setDialog({ contact: c })}>Editar</Button>
-          <Button size="small" color="error" startIcon={<LinkOff />} sx={{ minHeight: 40 }} onClick={() => setToInactivate({ contact: c, associationId: activeFor(state, c.id).find(a => a.addressId === address.id)!.id })}>Inactivar asociación</Button></>}
+        {canEdit && <><Button size="small" endIcon={<Edit sx={actionIconSx} />} sx={actionSx} onClick={() => setDialog({ contact: c })}>Editar</Button>
+          <Button size="small" endIcon={<LinkOff sx={actionIconSx} />} sx={actionSx} onClick={() => setToInactivate({ contact: c, associationId: activeFor(state, c.id).find(a => a.addressId === address.id)!.id })}>Inactivar asociación</Button></>}
       </ContactCard>)}
     </Box> : <Alert severity="info" sx={{ mb: 3 }}>{!inactive && withoutAddress.length ? MSG.pendingClient : MSG.emptyAddress}</Alert>}
 
@@ -94,7 +95,7 @@ export default function ContactosDireccionPage({ customerId, customerName, addre
       <Typography component="h2" variant="subtitle1" fontWeight={700} sx={{ mb: .5 }}>SIN DIRECCIÓN ASOCIADA ({withoutAddress.length})</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Contactos del cliente que todavía no se asocian a ninguna dirección. Son del cliente, no de esta dirección; se asocian con «Asociar a esta dirección».</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0,1fr))' }, gap: 1.5, mb: 3 }}>
-        {withoutAddress.map(c => <ContactCard key={c.id} c={c} showGroup={!credit}><Chip size="small" variant="outlined" label="Sin dirección asociada" /></ContactCard>)}
+        {withoutAddress.map(c => <ContactCard key={c.id} c={c} showGroup={!credit}><EpicoChip label="Sin dirección asociada" /></ContactCard>)}
       </Box>
     </>}
 

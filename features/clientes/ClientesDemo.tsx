@@ -5,6 +5,7 @@ import CommercialLevelUpload,{commercialRelations} from "./CommercialLevelUpload
 import DiagnosticoDemo from "./DiagnosticoDemo";
 import ParqueVehicularAccess from "@/features/parqueVehicular/infrastructure/ui/ParqueVehicularAccess";
 import ContactosClienteDialog from "@/features/contactos/infrastructure/ui/ContactosClienteDialog";
+import {ContactChannels,ContactSelector,useHeaderContacts} from "./ClientHeaderContact";
 import {ADDRESSES} from "@/features/parqueVehicular/domain/fleet";
 import ClientList,{type ClientListItem} from "./ClientList";
 import {useAgenda} from "@/features/agenda/application/AgendaContext";
@@ -47,6 +48,9 @@ useSetBreadcrumb(detail?["Clientes","Listado de clientes","Detalle"]:["Clientes"
 const [canUpload,setCanUpload]=useState(true);
 const [contactsOpen,setContactsOpen]=useState(false);
 const client=detail;
+const [headerContact,setHeaderContact]=useState(0);
+const headerContacts=useHeaderContacts(client??{id:"",name:"",phone:"",email:""});
+useEffect(()=>setHeaderContact(0),[client?.id]);
 const openTask=()=>setTaskOpen(true);
 const visits=client?agenda.profiles.luis.events.filter(e=>e.title.toLowerCase()===client.name.toLowerCase()&&e.activityType==="visit").map(e=>({id:String(e.id),label:`Visita · ${e.date??"Hoy"}, ${e.time}`})):[];
 const currentVisit=client?agenda.profiles.luis.events.find(e=>e.title.toLowerCase()===client.name.toLowerCase()&&e.status==="Check-in activo"):undefined;
@@ -60,24 +64,20 @@ return <Box sx={{p:{xs:2,md:3},pb:11}}>
 {tab===0?<>
 <Box sx={{py:3,px:{xs:1,md:1.5},borderBottom:"1px solid #e2e7ee"}}>
 <Stack direction={{xs:"column",md:"row"}} spacing={2} alignItems={{md:"flex-start"}} justifyContent="space-between">
-<Box sx={{minWidth:0,flex:"1 1 300px"}}>
+<Box sx={{minWidth:0,flex:"0 1 340px"}}>
 <Typography fontSize={20} fontWeight={700}>ID {client.id}</Typography>
 <Typography fontSize={21} fontWeight={700} sx={{mt:.4,mb:1.4}}>{client.name}</Typography>
-<Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap><Typography fontSize={20}>CONTACTO:</Typography><Button variant="outlined" size="small" startIcon={<AccountCircle/>} onClick={client.id==="529"?()=>setContactsOpen(true):undefined} aria-haspopup={client.id==="529"?"dialog":undefined} sx={{color:"#172a4b",textTransform:"none",maxWidth:"100%"}}>1 - {client.name} ▾</Button></Stack>
 </Box>
-<Stack direction={{xs:"column",sm:"row"}} spacing={1} alignItems={{sm:"center"}} flexWrap="wrap" useFlexGap justifyContent={{md:"flex-end"}} sx={{minWidth:0,flex:"1 1 350px"}}>
-<Button variant="outlined" size="small" startIcon={<Phone/>} sx={{textTransform:"none",maxWidth:"100%",overflowWrap:"anywhere"}}>{client.phone}　⌄</Button>
-<Button variant="outlined" size="small" startIcon={<Email/>} sx={{textTransform:"none",maxWidth:"100%",overflowWrap:"anywhere"}}>{client.email}　⌄</Button>
-<Button size="small" endIcon={<Edit/>} sx={{color:"#161616",textTransform:"none",whiteSpace:"nowrap"}}>Editar</Button>
+<Stack direction={{xs:"column",sm:"row"}} spacing={1.5} alignItems={{sm:"center"}} flexWrap="wrap" useFlexGap justifyContent={{md:"flex-end"}} sx={{minWidth:0,flex:"1 1 600px",pt:{md:1.5}}}>
+<ContactChannels contact={headerContacts[headerContact]}/>
+<Button size="small" endIcon={<Edit/>} onClick={client.id==="529"?()=>setContactsOpen(true):undefined} aria-haspopup={client.id==="529"?"dialog":undefined} sx={{color:"#161616",textTransform:"none",whiteSpace:"nowrap",fontSize:16}}>Editar</Button>
+<Button variant="contained" sx={{bgcolor:"#323c4e",textTransform:"none",whiteSpace:"nowrap",display:{xs:"none",md:"inline-flex"}}}>Carga Masiva</Button>
+<Button variant="contained" sx={{textTransform:"none",whiteSpace:"nowrap",display:{xs:"none",md:"inline-flex"}}}>Búsqueda de producto</Button>
 </Stack>
 </Stack>
-<Box sx={{mt:2,pt:2,borderTop:"1px solid #e2e7ee",display:{xs:"none",md:"flex"},justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:2}}>
+<Box sx={{mt:1}}><ContactSelector contacts={headerContacts} index={headerContact} onChange={setHeaderContact}/></Box>
+<Box sx={{mt:2,pt:2,borderTop:"1px solid #e2e7ee",display:{xs:"none",md:"flex"},justifyContent:"flex-end",alignItems:"center",flexWrap:"wrap",gap:2}}>
 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-<Button variant="outlined" onClick={()=>{setDiagnosisRequest(true);setTab(1)}}>Diagnóstico de Cliente</Button>
-<Button variant="contained" size="small" sx={{bgcolor:"#323c4e",textTransform:"none",whiteSpace:"nowrap"}}>Carga Masiva</Button>
-<Button variant="contained" size="small" sx={{textTransform:"none",whiteSpace:"nowrap"}}>Búsqueda de producto</Button>
-</Stack>
-<Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ml:"auto"}}>
 <Button variant="outlined" startIcon={<AssignmentOutlined/>} onClick={openTask}>Crear tarea</Button>
 {!currentVisit?<Button variant="contained" startIcon={<PlayArrow/>} onClick={openVisit}>Iniciar visita</Button>:<Button variant="contained" color="warning" startIcon={<StopCircle/>} onClick={openVisit}>Continuar visita</Button>}
 </Stack>

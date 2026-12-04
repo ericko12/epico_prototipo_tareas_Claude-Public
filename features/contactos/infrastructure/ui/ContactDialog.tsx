@@ -55,7 +55,7 @@ export default function ContactDialog({ open, customerId, customerName, addressL
   };
 
   return <><Dialog open={open} onClose={(_, reason) => { if (reason !== 'backdropClick') requestClose(); }} fullScreen={fullScreen} maxWidth="md" fullWidth PaperProps={{ 'data-contact-dialog': true } as object} aria-labelledby="contact-dialog-title">
-    <DialogTitle id="contact-dialog-title" sx={{ textTransform: 'uppercase', fontWeight: 700 }}>{contact ? 'Editar contacto' : 'Nuevo contacto'}</DialogTitle>
+    <DialogTitle id="contact-dialog-title" sx={{ textTransform: 'uppercase', fontWeight: 700 }}>{contact ? 'Editar contacto' : 'Crear contacto'}</DialogTitle>
     <DialogContent dividers>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 4 }} sx={{ mb: 2 }}>
         <Box sx={{ minWidth: 0 }}><Typography variant="body2" color="text.secondary" fontWeight={600}>CLIENTE</Typography><Typography fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>{customerName}</Typography></Box>

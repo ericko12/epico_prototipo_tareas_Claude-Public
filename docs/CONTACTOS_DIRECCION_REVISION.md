@@ -2,12 +2,12 @@
 
 Repositorio y publicación: `epico_prototipo_tareas_Claude-Public` → https://ericko12.github.io/epico_prototipo_tareas_Claude-Public/Modulo/clientes/
 
-**Versión del 2-dic-2026 (escritorio)**, alineada con la spec SDD de `epico/epico-movil`, rama `spec-f1/1.0.0-contactos-por-direccion`: cambio 1 `2026-11-19-contactos-por-direccion` y cambio 2 `2026-11-20-contactos-persona-y-migracion`, los dos con gate P. «clar. N» son filas de `clarifications.md` del cambio 1; «clar. C2-N», del cambio 2. **Si el prototipo y la spec no coinciden, manda la spec.** Esta carpeta también vive como `mockup/` en esa rama.
+**Versión del 4-dic-2026 (escritorio)**, alineada con la spec SDD de `epico/epico-movil`, rama `spec-f1/1.0.0-contactos-por-direccion`: cambio 1 `2026-11-19-contactos-por-direccion` y cambio 2 `2026-11-20-contactos-persona-y-migracion`, los dos con gate P. «clar. N» son filas de `clarifications.md` del cambio 1; «clar. C2-N», del cambio 2. **Si el prototipo y la spec no coinciden, manda la spec.** Esta carpeta también vive como `mockup/` en esa rama.
 
 ## Recorrido
 
-1. Clientes → buscar **529** → TRANSPORTES DEMO OCCIDENTE → Información general → Direcciones → «Contactos (n)» en la columna de acciones de una dirección.
-2. En la ficha del cliente, el botón **CONTACTO: 1 - TRANSPORTES DEMO OCCIDENTE ▾** abre los contactos del cliente.
+1. Clientes → buscar **529** → TRANSPORTES DEMO OCCIDENTE → Información general → Direcciones → el ícono de contactos (con su número) en la fila de una dirección. En celular es el botón «Contactos (n)».
+2. En la cabecera del cliente, como en Epico: «CONTACTO ▾» elige el contacto (el principal dice «· PRINCIPAL») y muestra su teléfono y su correo; «Editar» abre los contactos del cliente.
 
 El panel morado **«SIMULACIÓN · no es parte del producto»** cambia el permiso entre «Puede editar contactos», «Solo consulta» y «Crédito o campañas, sin cartera»; simula que Logística inactiva la dirección; muestra las últimas entradas de auditoría y restaura los ejemplos.
 
@@ -40,3 +40,13 @@ Los datos se guardan en el navegador (`epico-tareas-contactos-v2`). «Restaurar 
 - `node tests/contactos.test.cjs`: 25 verificaciones de las reglas.
 - `tsc --noEmit` y `next build` sin errores.
 - Recorrido en el navegador: asociar con buscador, aviso de coincidencias con motivo, inactivar, vista de Crédito con auditoría, orden de la lista del cliente y cliente sin direcciones activas; sin errores en consola.
+
+## Controles como en Epico (4-dic-2026)
+
+Revisión visual del BA contra producción. Los valores salen del código de Epico y viven en `features/contactos/infrastructure/ui/epicoUi.tsx`.
+
+- **Cabecera del cliente:** igual que producción (`ContactHead`): ID y nombre; teléfono y correo en el cuadro azul con su selector; «Editar»; «Carga Masiva» y «Búsqueda de producto»; «CONTACTO ▾»; «Crear tarea» e «Iniciar visita». Sale «Diagnóstico de Cliente».
+- **Contacto principal:** chip morado «Contacto principal» con el ícono de verificado, borde izquierdo morado y la línea «Epico lo usa para llenar el correo en cotizaciones, estado de cuenta y ligas de pago.» (`ColorPurple` / `ColorPurpleLight`).
+- **Botones:** «Crear Contacto» con el «+» al final (`ContactForm`); acciones de tarjeta en texto negro con el ícono gris al final (`AddressesCards`); «Cerrar» gris y la X de `ModalGeneric`; confirmaciones como `ModalDelete`, con el rojo de Epico.
+- **Chips:** esquinas de 4 px con colores de la paleta; los faltantes del contacto heredado, en naranja.
+- **Acciones de cada dirección:** en escritorio, una fila de íconos con tooltip (editar, parque vehicular y contactos con su número), centrada en la tarjeta; en celular conservan el texto. «Tarea (simulación)» pasó al panel «Solo en el prototipo».
